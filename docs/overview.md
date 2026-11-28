@@ -16,7 +16,7 @@ RentFlowMini เป็นโปรแกรมบน Windows สำหรับ�
 | จัดการห้องพัก | เพิ่มห้อง แก้ค่าเช่า และตั้งห้องที่ยกเว้น Cable TV | `CreateRoomService`, `UpdateRoomRentService`, `RoomListService` |
 | จัดการผู้เช่า | เพิ่มและแก้ไขผู้เช่า ผูกผู้เช่ากับห้อง และบันทึกการย้ายออก | `CreateTenantService`, `UpdateTenantService`, `MoveOutTenantService` |
 | บันทึกมิเตอร์ | บันทึกเลขมิเตอร์น้ำและไฟของแต่ละห้องในแต่ละรอบบิล | `MeterReadingEntryService`, `SaveMonthlyMeterReadingService` |
-| สร้างบิลประจำเดือน | ดูร่างบิล ออกบิล แก้บิลที่ยังไม่ชำระ บันทึกและยกเลิกการรับชำระ พิมพ์ใบแจ้งหนี้ | `CreateMonthlyBillService`, `UpdateBillChargesService`, `LatestRoomDataForBillService`, `BillPaymentService`, `BillListService` |
+| สร้างบิลประจำเดือน | ดูร่างบิล ออกบิล แก้บิลที่ยังไม่ชำระ บันทึกและยกเลิกการรับชำระ พิมพ์ใบแจ้งหนี้ | `CreateMonthlyBillService`, `UpdateBillChargesService`, `LatestRoomDataForBillService`, `BillPaymentService`, `BillListService`, `MonthlyBillEntryService` |
 | รายงานข้อมูล | รายงานรายเดือนและรายปี พิมพ์ บันทึกเป็น PDF และส่งออก Excel | `MonthlyReportBuilder`, `YearlyReportBuilder` |
 
 แท็บสร้างบิลประจำเดือนยังมี logic บางส่วนอยู่ในหน้าจอ (`MonthlyBillTabControl`) ซึ่งจะย้ายเข้า Core ตาม ADR-004
