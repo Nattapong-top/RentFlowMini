@@ -1,3 +1,5 @@
+using System.Globalization;
+using RentFlowApp.Application;
 using RentFlowApp.Application.Rooms;
 using RentFlowApp.Application.Tenants;
 using RentFlowApp.Domain.ValueObjects;
@@ -387,7 +389,8 @@ public sealed class RoomTabControl : BaseTabControl
     {
         _editingRoomId = selectedRoom.Room.RoomId;
         _roomNumberTextBox.Text = selectedRoom.Room.RoomNumber;
-        _roomMonthlyRentTextBox.Text = selectedRoom.MonthlyRent;
+        // ช่องกรอกอ่านด้วย InvariantCulture จึงต้องเติมค่าด้วยรูปแบบเดียวกันเพื่อให้บันทึกกลับได้ค่าเดิม
+        _roomMonthlyRentTextBox.Text = selectedRoom.Room.MonthlyRent.ToString("N2", CultureInfo.InvariantCulture);
         _roomCableTvExemptCheckBox.Checked = selectedRoom.Room.IsCableTvExempt;
         _roomNumberTextBox.ReadOnly = true;
         _editRoomRentButton.Text = "บันทึกค่าเช่า";

@@ -1,3 +1,4 @@
+using RentFlowApp.Application;
 using RentFlowApp.Application.Billing;
 using RentFlowApp.Application.Settings;
 using RentFlowApp.Infrastructure.Sqlite;
@@ -236,11 +237,11 @@ public class BillingSettingsTabControl : BaseTabControl
         try
         {
             var settings = _updateSettingsService.GetCurrent();
-            _waterRateTextBox.Text = settings.WaterRate.Amount.ToString("0.##");
-            _elecRateTextBox.Text = settings.ElectricityRate.Amount.ToString("0.##");
-            _motorcycleRateTextBox.Text = settings.MotorcycleParkingRate.Amount.ToString("0.##");
-            _carRateTextBox.Text = settings.CarParkingRate.Amount.ToString("0.##");
-            _cableTvRateTextBox.Text = settings.CableTvRate.Amount.ToString("0.##");
+            _waterRateTextBox.Text = DecimalInput.Format(settings.WaterRate.Amount);
+            _elecRateTextBox.Text = DecimalInput.Format(settings.ElectricityRate.Amount);
+            _motorcycleRateTextBox.Text = DecimalInput.Format(settings.MotorcycleParkingRate.Amount);
+            _carRateTextBox.Text = DecimalInput.Format(settings.CarParkingRate.Amount);
+            _cableTvRateTextBox.Text = DecimalInput.Format(settings.CableTvRate.Amount);
 
             var invoiceSettings = _invoiceSettingsService.GetCurrent();
             _propertyNameTextBox.Text = invoiceSettings.PropertyName;

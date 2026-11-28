@@ -29,10 +29,10 @@ public class CreateBillDraftTabTests
         private readonly Form _form = new();
         private readonly MonthlyBillTabControl _tab;
 
-        public DraftTab(bool room102HasMeter = true, bool allRoomsBilledLastMonth = false)
+        public DraftTab(bool room102HasMeter = true, bool allRoomsBilledLastMonth = false, decimal room101Rent = 3000m)
         {
             var rooms = new InMemoryRoomRepository();
-            var room101 = new CreateRoomService(rooms).Create("101", 3000m, false);
+            var room101 = new CreateRoomService(rooms).Create("101", room101Rent, false);
             var room102 = new CreateRoomService(rooms).Create("102", 3500m, false);
             var tenants = new InMemoryTenantRepository();
             TestTenants.MoveInto(tenants, room101.Id);
@@ -259,5 +259,21 @@ public class CreateBillDraftTabTests
             Assert.Equal(expectedMessage, tab.Message.Text);
             Assert.Empty(tab.Bills.GetAll());
         });
+    }
+
+    // ISSUE-003: ค่าเช่าที่เติมให้ต้องเขียนด้วยจุดทศนิยม เพราะตอนออกบิลอ่านจุลภาคเป็นตัวคั่นหลักพัน
+    [Fact]
+    public void Creating_OnCultureWithCommaDecimal_KeepsFractionalRent()
+    {
+        RunInSta(() => TestCulture.Use("de-DE", () =>
+        {
+            using var tab = new DraftTab(room101Rent: 3000.5m);
+
+            Assert.Equal("3000.5", tab.Find<TextBox>("MonthlyRentTextBox").Text);
+
+            tab.Create();
+
+            Assert.Equal(3000.5m, Assert.Single(tab.Bills.GetAll()).Rent.Amount);
+        }));
     }
 }

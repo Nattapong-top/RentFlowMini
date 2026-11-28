@@ -1,4 +1,5 @@
-﻿using RentFlowApp.Application.Billing;
+﻿using RentFlowApp.Application;
+using RentFlowApp.Application.Billing;
 using RentFlowApp.Application.Reports;
 using RentFlowApp.Application.Rooms;
 using RentFlowApp.Domain.Billing;
@@ -341,10 +342,10 @@ public class MeterReadingTabControl : BaseTabControl
 
     private void ApplyEntryDefaults(MeterEntryDefaults defaults)
     {
-        _prevWaterTextBox.Text = defaults.PreviousWater.ToString("0.##");
-        _prevElecTextBox.Text = defaults.PreviousElectricity.ToString("0.##");
-        _currWaterTextBox.Text = defaults.CurrentWater?.ToString("0.##") ?? string.Empty;
-        _currElecTextBox.Text = defaults.CurrentElectricity?.ToString("0.##") ?? string.Empty;
+        _prevWaterTextBox.Text = DecimalInput.Format(defaults.PreviousWater);
+        _prevElecTextBox.Text = DecimalInput.Format(defaults.PreviousElectricity);
+        _currWaterTextBox.Text = defaults.CurrentWater is { } currentWater ? DecimalInput.Format(currentWater) : string.Empty;
+        _currElecTextBox.Text = defaults.CurrentElectricity is { } currentElectricity ? DecimalInput.Format(currentElectricity) : string.Empty;
         SetPreviousWaterReadOnly(defaults.IsPreviousLocked);
         SetPreviousElecReadOnly(defaults.IsPreviousLocked);
     }

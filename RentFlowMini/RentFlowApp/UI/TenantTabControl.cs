@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+﻿using RentFlowApp.Application;
 using RentFlowApp.Application.Billing;
 using RentFlowApp.Application.Reports;
 using RentFlowApp.Application.Rooms;
@@ -479,7 +479,7 @@ public class TenantTabControl : BaseTabControl
             return true;
         }
 
-        if (!decimal.TryParse(text, NumberStyles.Number, CultureInfo.InvariantCulture, out decimal value))
+        if (!DecimalInput.TryParse(text, out decimal value))
         {
             return false;
         }
@@ -528,7 +528,7 @@ public class TenantTabControl : BaseTabControl
         _tenantFirstNameTextBox.Text = tenant.FirstName;
         _tenantLastNameTextBox.Text = tenant.LastName;
         _tenantPhoneTextBox.Text = tenant.PhoneNumber ?? string.Empty;
-        _securityDepositTextBox.Text = tenant.SecurityDeposit?.ToString("0.##", CultureInfo.InvariantCulture) ?? string.Empty;
+        _securityDepositTextBox.Text = tenant.SecurityDeposit is { } deposit ? DecimalInput.Format(deposit) : string.Empty;
 
         // ถ้ายังไม่มีวันเข้าอยู่ ให้เอาติ๊กออก เพื่อไม่ให้บันทึกวันนี้แทนโดยไม่ตั้งใจ
         _moveInDatePicker.Value = tenant.MoveInDate?.ToDateTime(TimeOnly.MinValue) ?? DateTime.Now;
