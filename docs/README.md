@@ -1,7 +1,7 @@
 # เอกสารของ RentFlowMini
 
 **สถานะ:** ใช้งานอยู่
-**อัปเดตล่าสุด:** 2026-11-18
+**อัปเดตล่าสุด:** 2026-11-28
 **ผู้อ่าน:** เจ้าของโปรเจ็กต์และ AI ที่ช่วยพัฒนา
 
 สารบัญนี้บอกว่าเรื่องใดอยู่ในไฟล์ใด ถ้าต้องการรู้ว่าโปรแกรมทำอะไรได้ตอนนี้ ให้เริ่มที่ [current-code-status.md](current-code-status.md) ส่วนวิธีติดตั้ง เปิดใช้งาน และรันทดสอบอยู่ใน [README ของ repo](../README.md)
@@ -12,12 +12,12 @@
 | --- | --- |
 | [overview.md](overview.md) | โปรแกรมทำงานอย่างไรจากมุมของผู้ใช้ มี diagram ของงานประจำเดือน สถานะบิล และการบันทึกมิเตอร์ |
 | [architecture.md](architecture.md) | โค้ดแบ่งเป็นส่วนใด อ้างถึงกันอย่างไร และข้อมูลเก็บที่ไหน |
-| [current-code-status.md](current-code-status.md) | ตอนนี้โปรแกรมทำอะไรได้บ้าง และมีการเปลี่ยนแปลงอะไรล่าสุด |
+| [current-code-status.md](current-code-status.md) | ตอนนี้โปรแกรมทำอะไรได้บ้าง และมีข้อจำกัดอะไร |
+| [business-rules.md](business-rules.md) | โค้ดบังคับกติกาอะไรบ้าง (BR-01 ถึง BR-41) และห้องเจ้าของกับค่าที่จอดรถตั้งค่าอย่างไร |
 | [decisions.md](decisions.md) | ทำไมจึงเลือกทางนี้ (ADR-001 ถึง ADR-006) |
-| [roadmap.md](roadmap.md) | งานแบ่งเป็นระยะอย่างไร |
+| [roadmap.md](roadmap.md) | ทำอะไรเสร็จแล้ว จะทำอะไรต่อ และอะไรที่ยังไม่อยู่ในขอบเขต |
+| [changelog.md](changelog.md) | แต่ละรุ่นเปลี่ยนอะไร |
 | [glossary.md](glossary.md) | คำศัพท์ที่ใช้ในหน้าจอ เอกสาร และโค้ด |
-
-`roadmap.md` ยังมีเนื้อหาที่ไม่ตรงกับโค้ดบางส่วน เช่น ยังพูดถึง SQL Server ซึ่ง ADR-001 เปลี่ยนเป็น SQLite แล้ว
 
 ## เอกสารเก็บประวัติ
 
@@ -39,6 +39,7 @@
 | [tenant-ui-implementation-plan.md](archive/tenant-ui-implementation-plan.md) | แผนหน้าจอจัดการผู้เช่า |
 | [tenant-sql-persistence-plan.md](archive/tenant-sql-persistence-plan.md) | แผนเก็บข้อมูลผู้เช่าใน SQL Server (ยกเลิกตาม ADR-001) |
 | [sqlite-migration-plan.md](archive/sqlite-migration-plan.md) | แผนเปลี่ยนจาก SQL Server เป็น SQLite |
+| [roadmap-phases-0-5.md](archive/roadmap-phases-0-5.md) | แผนงานเดิมแบบแบ่งระยะ 0 ถึง 5 |
 
 ## มาตรฐานของเอกสาร
 
@@ -62,6 +63,7 @@
 - ใช้ลิงก์แบบ relative เช่น `../README.md` ห้ามใช้ลิงก์ `file:///` ที่ชี้ไปที่ไดรฟ์ของเครื่อง
 - ข้อความที่ขึ้น repo ใช้ภาษากลาง ไม่ใช้ชื่อเล่นหรือคำเรียกส่วนตัว
 - เมื่อพฤติกรรมเปลี่ยน ให้แก้เอกสารที่เกี่ยวข้องใน PR เดียวกัน และแก้วันที่ "อัปเดตล่าสุด"
+- เพิ่มรายการใน [changelog.md](changelog.md) ทุก PR ที่ merge ถ้ากติกาเปลี่ยน ให้แก้ [business-rules.md](business-rules.md) ด้วย
 
 ### Diagram
 
