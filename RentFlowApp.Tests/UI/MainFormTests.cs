@@ -368,7 +368,7 @@ public class MainFormTests
             currWaterBox.Text = "110"; // 10 units * 19 = 190
             prevElecBox.Text = "500";
             currElecBox.Text = "550"; // 50 units * 8 = 400
-            
+
             var cableTvExemptBox = (CheckBox)billingTab.Controls.Find("IsCableTvExemptCheckBox", true).First();
             cableTvExemptBox.Checked = true;
 

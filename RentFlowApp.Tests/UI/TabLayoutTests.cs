@@ -137,8 +137,8 @@ public class TabLayoutTests
     private static MainForm ShowFormOnSettingsTab(InMemoryRoomRepository rooms, int width, int height, out TabPage page) =>
         ShowForm(rooms, 5, width, height, out page);
 
+    // พื้นที่เลื่อนได้ตั้งใจให้เนื้อหาใหญ่กว่ากรอบ จึงตรวจเฉพาะกรอบที่เลื่อนไม่ได้
     private static List<string> FindOverflowing(Control root) =>
-        // พื้นที่เลื่อนได้ตั้งใจให้เนื้อหาใหญ่กว่ากรอบ จึงตรวจเฉพาะกรอบที่เลื่อนไม่ได้
         Descendants(root)
             .Where(control => control.Parent is not (ScrollableControl { AutoScroll: true } or DataGridView))
             .Where(control =>

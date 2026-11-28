@@ -57,6 +57,7 @@ public static class MonthlyReportBuilder
     {
         var roomNumbers = rooms.ToDictionary(room => room.Id, room => room.RoomNumber.Value);
 
+        // เรียงตามวันครบกำหนด แล้วเรียงเลขห้องให้ 99 มาก่อน 101
         return bills
             .Where(bill => !bill.IsPaid)
             .Select(bill => new OutstandingBillRow(
@@ -67,7 +68,6 @@ public static class MonthlyReportBuilder
                 bill.GetOverdueDays(today),
                 bill.Total.Amount))
             .OrderBy(row => row.DueDate)
-            // เรียงเลขห้องให้ 99 มาก่อน 101
             .ThenBy(row => row.RoomNumber.Length)
             .ThenBy(row => row.RoomNumber, StringComparer.Ordinal)
             .ToList();
