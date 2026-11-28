@@ -5,7 +5,7 @@ public sealed record RoomId
     public Guid Value { get; }
 
     private RoomId(Guid value)
-        {
+    {
         if (value == Guid.Empty)
         {
             throw new ArgumentException(

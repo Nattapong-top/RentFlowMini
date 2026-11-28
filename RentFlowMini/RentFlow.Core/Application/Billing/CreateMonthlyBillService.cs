@@ -106,13 +106,13 @@ public sealed class CreateMonthlyBillService
             isCableTvExempt: request.IsCableTvExempt,
             cableTvRate: request.CableTvRate);
 
+        // BillMeterSnapshot: BillingCalculator ปฏิเสธมิเตอร์ที่เป็น null ไปแล้วด้านบน
         return Bill.Create(
             request.RoomId,
             request.BillingPeriod,
             calculation,
             invoiceNumber,
             DateTime.Now,
-            // BillingCalculator ปฏิเสธมิเตอร์ที่เป็น null ไปแล้วด้านบน
             new BillMeterSnapshot(
                 request.PreviousWaterMeter!,
                 request.CurrentWaterMeter!,

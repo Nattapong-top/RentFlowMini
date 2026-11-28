@@ -9,6 +9,7 @@
 AGENTS.md
 CLAUDE.md
 GEMINI.md
+.claude/agents/
 
 # dotenv files
 .env

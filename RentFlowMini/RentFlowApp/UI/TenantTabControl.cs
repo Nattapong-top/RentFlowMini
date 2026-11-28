@@ -360,6 +360,7 @@ public class TenantTabControl : BaseTabControl
             .ToDictionary(group => group.Key, group => group.Sum(bill => bill.Total.Amount));
         string search = _searchTextBox.Text.Trim();
 
+        // เรียงให้คนที่พักอยู่มาก่อน และเรียงเลขห้องให้ 99 มาก่อน 101
         _tenantGrid.DataSource = _tenantRepository.GetAll()
             .Where(tenant => _showMovedOutCheckBox.Checked || !tenant.IsMovedOut)
             .Select(tenant => new
@@ -372,7 +373,6 @@ public class TenantTabControl : BaseTabControl
                 row.Tenant.FullName.Contains(search, StringComparison.OrdinalIgnoreCase) ||
                 row.Room.Contains(search, StringComparison.OrdinalIgnoreCase) ||
                 (row.Tenant.PhoneNumber?.Contains(search, StringComparison.Ordinal) ?? false))
-            // คนที่พักอยู่มาก่อน และเรียงเลขห้องให้ 99 มาก่อน 101
             .OrderBy(row => row.Tenant.RoomId is null)
             .ThenBy(row => row.Room.Length)
             .ThenBy(row => row.Room, StringComparer.Ordinal)

@@ -34,6 +34,7 @@ public class BillPaymentTabTests
             var invoiceSettings = new InMemoryInvoiceSettingsRepository();
             invoiceSettings.Save(InvoiceSettings.Create("หอทดสอบ", "ที่อยู่ทดสอบ", null));
 
+            // today: กำหนดวันนี้ตายตัว ก่อนครบกำหนดของรอบเดือน 10 เพื่อไม่ให้ผลเทสต์เปลี่ยนตามวันที่รัน
             _tab = new MonthlyBillTabControl(
                 _createBillService,
                 roomRepo,
@@ -48,7 +49,6 @@ public class BillPaymentTabTests
                     ConfirmMessages.Add(message);
                     return ConfirmAnswer;
                 },
-                // กำหนดวันนี้ตายตัว ก่อนครบกำหนดของรอบเดือน 10 เพื่อไม่ให้ผลเทสต์เปลี่ยนตามวันที่รัน
                 today: () => new DateOnly(DateTime.Now.Year, 10, 15))
             {
                 Dock = DockStyle.Fill

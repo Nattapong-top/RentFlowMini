@@ -1580,9 +1580,9 @@ public class MonthlyBillTabControl : BaseTabControl
             RefreshRoomList(forceIncludeRoomId: null);
 
             _billMessageLabel.ForeColor = ThemePalette.Current.SuccessText;
+            // ต่อท้ายคำเตือนเมื่อยอดเปลี่ยน เพราะยังไม่เก็บประวัติการแก้ยอด กระดาษที่ผู้เช่าถืออยู่จึงอาจเป็นยอดเก่า
             _billMessageLabel.Text =
                 $"บันทึกการแก้ไขบิลห้อง {selectedRoom.RoomNumber} รอบ {period} สำเร็จเรียบร้อย" +
-                // ยังไม่เก็บประวัติการแก้ยอด กระดาษที่ผู้เช่าถืออยู่จึงอาจเป็นยอดเก่า
                 (isTotalChanged ? " หากพิมพ์บิลนี้ให้ผู้เช่าแล้ว กรุณาพิมพ์ใหม่" : "");
         }
         catch (InvalidMeterReadingException ex)
