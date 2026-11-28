@@ -221,7 +221,7 @@ public class BillSummaryTests
             Assert.Equal($"สร้างบิลสำหรับห้อง 101 รอบ {thaiPeriod} สำเร็จเรียบร้อย", message.Text);
 
             DoubleClickRow(Find<DataGridView>(tab, "BillGrid"), 0);
-            Assert.Equal($"แก้ไขบิลห้อง 101 รอบ {thaiPeriod}: แก้ได้เฉพาะค่าจอดรถและ Cable TV", message.Text);
+            Assert.Equal($"โหมดแก้ไข: รอบบิล {thaiPeriod} ห้อง 101", message.Text);
 
             button.PerformClick();
             Assert.Equal($"บันทึกการแก้ไขบิลห้อง 101 รอบ {thaiPeriod} สำเร็จเรียบร้อย", message.Text);

@@ -1655,7 +1655,7 @@ public class MonthlyBillTabControl : BaseTabControl
         SetEditingBill(bill);
 
         _billMessageLabel.ForeColor = ThemePalette.Current.InfoText;
-        _billMessageLabel.Text = $"แก้ไขบิลห้อง {roomNum} รอบ {ThaiCalendar.FormatPeriod(bill.BillingPeriod)}: แก้ได้เฉพาะค่าจอดรถและ Cable TV";
+        _billMessageLabel.Text = $"โหมดแก้ไข: รอบบิล {ThaiCalendar.FormatPeriod(bill.BillingPeriod)} ห้อง {roomNum}";
 
         // ย้ายออกจากตาราง เพราะ Enter ในตารางจะเลื่อนแถวแทนการบันทึก
         _chargeMotorcycleCheckBox.Focus();
