@@ -60,7 +60,9 @@ public class CreateBillDraftTabTests
                 rooms,
                 monthlyMeterReadingRepository: readings,
                 billRepository: Bills,
-                tenantRepository: tenants)
+                tenantRepository: tenants,
+                billingSettingsRepository: new InMemoryBillingSettingsRepository(),
+                invoiceSettingsRepository: new InMemoryInvoiceSettingsRepository())
             {
                 Dock = DockStyle.Fill
             };
@@ -191,7 +193,7 @@ public class CreateBillDraftTabTests
 
             tab.Find<BillingPeriodSelector>("BillingPeriodSelector").SetBillingPeriod(ThisMonth.GetPrevious());
 
-            Assert.Equal(0, tab.RoomBox.Items.Count);
+            Assert.Empty(tab.RoomBox.Items);
             Assert.Equal(SummaryTitle, tab.Title);
             Assert.Equal("ห้อง -", tab.Text("ResultRoomLabel"));
             Assert.Equal("-", tab.Text("ResultTotalLabel"));
@@ -234,6 +236,28 @@ public class CreateBillDraftTabTests
             Assert.Equal("ห้อง -", tab.Text("ResultRoomLabel"));
             Assert.Equal("-", tab.Text("ResultTotalLabel"));
             Assert.Equal($"สร้างบิลสำหรับห้อง 101 รอบ {ThaiPeriod} สำเร็จเรียบร้อย", tab.Message.Text);
+        });
+    }
+
+    // แท็บสร้างบิลใช้ข้อความชุดเดียวกับแท็บห้องพักและแท็บตั้งค่าราคากลาง
+    [Theory]
+    [InlineData("MonthlyRentTextBox", "กรุณาระบุค่าเช่ารายเดือนเป็นจำนวนเงินที่ถูกต้อง")]
+    [InlineData("WaterRateTextBox", "กรุณาระบุค่าน้ำประปาเป็นตัวเลขที่ไม่ติดลบ")]
+    [InlineData("ElecRateTextBox", "กรุณาระบุค่าไฟฟ้าเป็นตัวเลขที่ไม่ติดลบ")]
+    [InlineData("MotorcycleRateTextBox", "กรุณาระบุค่าจอดรถมอเตอร์ไซค์เป็นตัวเลขที่ไม่ติดลบ")]
+    [InlineData("CarRateTextBox", "กรุณาระบุค่าจอดรถยนต์เป็นตัวเลขที่ไม่ติดลบ")]
+    [InlineData("CableTvRateTextBox", "กรุณาระบุค่า Cable TV เป็นตัวเลขที่ไม่ติดลบ")]
+    public void Creating_WithInvalidAmount_ShowsSharedMessageAndSavesNothing(string textBoxName, string expectedMessage)
+    {
+        RunInSta(() =>
+        {
+            using var tab = new DraftTab();
+
+            tab.Find<TextBox>(textBoxName).Text = "-1";
+            tab.Create();
+
+            Assert.Equal(expectedMessage, tab.Message.Text);
+            Assert.Empty(tab.Bills.GetAll());
         });
     }
 }

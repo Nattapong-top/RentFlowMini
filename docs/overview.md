@@ -19,8 +19,6 @@ RentFlowMini เป็นโปรแกรมบน Windows สำหรับ�
 | สร้างบิลประจำเดือน | ดูร่างบิล ออกบิล แก้บิลที่ยังไม่ชำระ บันทึกและยกเลิกการรับชำระ พิมพ์ใบแจ้งหนี้ | `CreateMonthlyBillService`, `UpdateBillChargesService`, `LatestRoomDataForBillService`, `BillPaymentService`, `BillListService`, `MonthlyBillEntryService` |
 | รายงานข้อมูล | รายงานรายเดือนและรายปี พิมพ์ บันทึกเป็น PDF และส่งออก Excel | `MonthlyReportBuilder`, `YearlyReportBuilder` |
 
-แท็บสร้างบิลประจำเดือนยังมี logic บางส่วนอยู่ในหน้าจอ (`MonthlyBillTabControl`) ซึ่งจะย้ายเข้า Core ตาม ADR-004
-
 ## 1. งานที่ผู้ใช้ทำ
 
 ```mermaid

@@ -1,11 +1,10 @@
+using System.Diagnostics.CodeAnalysis;
 using RentFlowApp.Application.Billing;
 using RentFlowApp.Application.Reports;
 using RentFlowApp.Application.Rooms;
 using RentFlowApp.Application.Tenants;
 using RentFlowApp.Domain.Billing;
 using RentFlowApp.Domain.ValueObjects;
-using RentFlowApp.Infrastructure.Billing;
-using RentFlowApp.Infrastructure.Tenants;
 
 namespace RentFlowApp.Forms;
 
@@ -132,27 +131,32 @@ public class MonthlyBillTabControl : BaseTabControl
     public MonthlyBillTabControl(
         CreateMonthlyBillService? createMonthlyBillService,
         IRoomRepository roomRepository,
-        IMonthlyMeterReadingRepository? monthlyMeterReadingRepository = null,
-        IBillRepository? billRepository = null,
-        ITenantRepository? tenantRepository = null,
-        IBillingSettingsRepository? billingSettingsRepository = null,
-        IInvoiceSettingsRepository? invoiceSettingsRepository = null,
+        IMonthlyMeterReadingRepository monthlyMeterReadingRepository,
+        IBillRepository billRepository,
+        ITenantRepository tenantRepository,
+        IBillingSettingsRepository billingSettingsRepository,
+        IInvoiceSettingsRepository invoiceSettingsRepository,
         Action<MonthlyInvoicePrintDocument>? showInvoicePreview = null,
         Func<string, bool>? confirmCancelPayment = null,
         Func<DateOnly>? today = null,
         Func<string, bool>? confirmBillRevision = null)
     {
         ArgumentNullException.ThrowIfNull(roomRepository);
+        ArgumentNullException.ThrowIfNull(monthlyMeterReadingRepository);
+        ArgumentNullException.ThrowIfNull(billRepository);
+        ArgumentNullException.ThrowIfNull(tenantRepository);
+        ArgumentNullException.ThrowIfNull(billingSettingsRepository);
+        ArgumentNullException.ThrowIfNull(invoiceSettingsRepository);
 
         _createMonthlyBillService = createMonthlyBillService;
         _roomRepository = roomRepository;
-        _billingSettingsRepository = billingSettingsRepository ?? new InMemoryBillingSettingsRepository();
-        _monthlyMeterReadingRepository = monthlyMeterReadingRepository ?? new InMemoryMonthlyMeterReadingRepository();
-        _billRepository = billRepository ?? new InMemoryBillRepository();
+        _billingSettingsRepository = billingSettingsRepository;
+        _monthlyMeterReadingRepository = monthlyMeterReadingRepository;
+        _billRepository = billRepository;
         _updateBillChargesService = new UpdateBillChargesService(_billRepository);
         _billPaymentService = new BillPaymentService(_billRepository);
-        _tenantRepository = tenantRepository ?? new InMemoryTenantRepository();
-        _invoiceSettingsRepository = invoiceSettingsRepository ?? new InMemoryInvoiceSettingsRepository();
+        _tenantRepository = tenantRepository;
+        _invoiceSettingsRepository = invoiceSettingsRepository;
         _invoiceBuilder = new MonthlyInvoiceBuilder(
             _roomRepository,
             _invoiceSettingsRepository);
@@ -166,7 +170,7 @@ public class MonthlyBillTabControl : BaseTabControl
         _billListService = new BillListService(_billRepository, _roomRepository);
         _monthlyBillEntryService = new MonthlyBillEntryService(_roomRepository, _billRepository, _tenantRepository);
         _meterReadingEntryService = new MeterReadingEntryService(_roomRepository, _monthlyMeterReadingRepository);
-        _today =today ?? (() => DateOnly.FromDateTime(DateTime.Now));
+        _today = today ?? (() => DateOnly.FromDateTime(DateTime.Now));
 
         Name = "MonthlyBillTabControl";
         // ฟอร์มและแถบปุ่มจัดตำแหน่งตายตัว จอแคบจึงต้องเลื่อนแนวนอนเพื่อให้ถึงกล่องสรุปและปุ่มรับชำระ
@@ -398,7 +402,7 @@ public class MonthlyBillTabControl : BaseTabControl
             _chargeCarCheckBox,
             _isCableTvExemptCheckBox);
 
-        
+
         var cableTvRateLbl = new Label { Text = "อัตรา Cable:", Left = 465, Top = 27, Width = 90, Height = 22 };
         _cableTvRateTextBox.Name = "CableTvRateTextBox";
         _cableTvRateTextBox.SetBounds(560, 23, 75, 27);
@@ -1055,12 +1059,7 @@ public class MonthlyBillTabControl : BaseTabControl
 
         if (!_areRatesLoaded ||
             _periodSelector.GetBillingPeriod() is not { } period ||
-            !TryReadRate(_monthlyRentTextBox, out var monthlyRent) ||
-            !TryReadRate(_waterRateTextBox, out var waterRate) ||
-            !TryReadRate(_elecRateTextBox, out var elecRate) ||
-            !TryReadRate(_motorcycleRateTextBox, out var motorcycleRate) ||
-            !TryReadRate(_carRateTextBox, out var carRate) ||
-            !TryReadRate(_cableTvRateTextBox, out var cableTvRate))
+            !TryReadAmounts(out var monthlyRent, out var rates, out _))
         {
             // ข้อความของช่องที่ผิดจะแจ้งตอนกดออกบิล ส่วนราคากลางที่โหลดไม่ได้มีข้อความแจ้งอยู่แล้ว
             ClearBillSummary();
@@ -1069,8 +1068,7 @@ public class MonthlyBillTabControl : BaseTabControl
 
         try
         {
-            var draft = _createMonthlyBillService.Preview(BuildCreateRequest(
-                room, period, monthlyRent, waterRate, elecRate, motorcycleRate, carRate, cableTvRate));
+            var draft = _createMonthlyBillService.Preview(BuildCreateRequest(room, period, monthlyRent, rates));
 
             if (draft.Bill is { } draftBill)
             {
@@ -1092,11 +1090,7 @@ public class MonthlyBillTabControl : BaseTabControl
         RoomItem room,
         BillingPeriod billingPeriod,
         decimal monthlyRent,
-        decimal waterRate,
-        decimal elecRate,
-        decimal motorcycleRate,
-        decimal carRate,
-        decimal cableTvRate) =>
+        BillingRateValues rates) =>
         new(
             room.Id,
             billingPeriod,
@@ -1105,14 +1099,14 @@ public class MonthlyBillTabControl : BaseTabControl
             TryParseMeterReading(_currWaterTextBox.Text.Trim()),
             TryParseMeterReading(_prevElecTextBox.Text.Trim()),
             TryParseMeterReading(_currElecTextBox.Text.Trim()),
-            waterRate,
-            elecRate,
+            rates.WaterRate,
+            rates.ElectricityRate,
             _chargeMotorcycleCheckBox.Checked,
-            motorcycleRate,
+            rates.MotorcycleParkingRate,
             _chargeCarCheckBox.Checked,
-            carRate,
+            rates.CarParkingRate,
             _isCableTvExemptCheckBox.Checked,
-            cableTvRate,
+            rates.CableTvRate,
             _monthlyBillEntryService.FindTenantSnapshot(room.Id));
 
     private void ShowRevisionDraft()
@@ -1135,6 +1129,25 @@ public class MonthlyBillTabControl : BaseTabControl
         {
             // ร่างเป็นแค่การแสดงผล ถ้าคำนวณไม่ได้ให้คงกล่องสรุปเดิมไว้ ข้อผิดพลาดจะแจ้งตอนกดบันทึก
         }
+    }
+
+    // ตรวจค่าเช่าก่อนราคากลาง ตามลำดับช่องบนหน้าจอ และใช้ข้อความชุดเดียวกับแท็บห้องพักและแท็บตั้งค่า
+    private bool TryReadAmounts(
+        out decimal monthlyRent,
+        [NotNullWhen(true)] out BillingRateValues? rates,
+        [NotNullWhen(false)] out string? error)
+    {
+        rates = null;
+
+        return RoomRentInput.TryParse(_monthlyRentTextBox.Text, out monthlyRent, out error) &&
+            BillingRatesInput.TryParse(
+                _waterRateTextBox.Text,
+                _elecRateTextBox.Text,
+                _motorcycleRateTextBox.Text,
+                _carRateTextBox.Text,
+                _cableTvRateTextBox.Text,
+                out rates,
+                out error);
     }
 
     private static bool TryReadRate(TextBox textBox, out decimal rate) =>
@@ -1484,52 +1497,21 @@ public class MonthlyBillTabControl : BaseTabControl
             return;
         }
 
-        if (!decimal.TryParse(_monthlyRentTextBox.Text.Trim(), out var monthlyRent) || monthlyRent < 0)
+        if (!TryReadAmounts(out var monthlyRent, out var rates, out var inputError))
         {
-            ShowBillError("กรุณาระบุค่าเช่าห้องเป็นจำนวนเงินที่ถูกต้อง");
-            return;
-        }
-
-        if (!decimal.TryParse(_waterRateTextBox.Text.Trim(), out var waterRate) || waterRate < 0)
-        {
-            ShowBillError("กรุณาระบุอัตราค่าน้ำเป็นตัวเลขที่ถูกต้อง");
-            return;
-        }
-
-        if (!decimal.TryParse(_elecRateTextBox.Text.Trim(), out var elecRate) || elecRate < 0)
-        {
-            ShowBillError("กรุณาระบุอัตราค่าไฟเป็นตัวเลขที่ถูกต้อง");
-            return;
-        }
-
-        if (!decimal.TryParse(_motorcycleRateTextBox.Text.Trim(), out var motorcycleRate) || motorcycleRate < 0)
-        {
-            ShowBillError("กรุณาระบุอัตราค่าจอดรถมอเตอร์ไซค์เป็นตัวเลขที่ถูกต้อง");
-            return;
-        }
-
-        if (!decimal.TryParse(_carRateTextBox.Text.Trim(), out var carRate) || carRate < 0)
-        {
-            ShowBillError("กรุณาระบุอัตราค่าจอดรถยนต์เป็นตัวเลขที่ถูกต้อง");
-            return;
-        }
-
-        if (!decimal.TryParse(_cableTvRateTextBox.Text.Trim(), out var cableTvRate) || cableTvRate < 0)
-        {
-            ShowBillError("กรุณาระบุอัตรา Cable TV เป็นตัวเลขที่ถูกต้อง");
+            ShowBillError(inputError);
             return;
         }
 
         if (_editingBill is not null)
         {
-            SaveBillEdit(_editingBill, selectedRoom, motorcycleRate, carRate, cableTvRate);
+            SaveBillEdit(_editingBill, selectedRoom, rates.MotorcycleParkingRate, rates.CarParkingRate, rates.CableTvRate);
             return;
         }
 
         try
         {
-            var request = BuildCreateRequest(
-                selectedRoom, billingPeriod, monthlyRent, waterRate, elecRate, motorcycleRate, carRate, cableTvRate);
+            var request = BuildCreateRequest(selectedRoom, billingPeriod, monthlyRent, rates);
 
             var bill = _createMonthlyBillService.Create(request);
 

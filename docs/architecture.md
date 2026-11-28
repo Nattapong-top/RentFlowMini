@@ -1,7 +1,7 @@
 # สถาปัตยกรรมของโค้ด
 
 **สถานะ:** ใช้งานอยู่
-**อัปเดตล่าสุด:** 2026-11-18
+**อัปเดตล่าสุด:** 2026-11-28
 **ผู้อ่าน:** เจ้าของโปรเจ็กต์และ AI ที่ช่วยพัฒนา
 
 เอกสารนี้บอกว่าโค้ดแบ่งเป็นส่วนใด แต่ละส่วนอ้างถึงกันอย่างไร และข้อมูลเก็บที่ไหน การทำงานจากมุมของผู้ใช้อยู่ใน [overview.md](overview.md)
@@ -52,9 +52,8 @@ flowchart TD
 
 ข้อยกเว้นที่ยังมีอยู่ตอนนี้:
 
-- `MonthlyBillTabControl` ยังมี logic ของแท็บสร้างบิลอยู่ในหน้าจอ รอย้ายเข้า Core ตาม ADR-004
 - บางแท็บสร้าง service เองจาก repository ที่ได้รับมา แทนการรับ service จาก `Program.cs`
-- `MainForm`, `MonthlyBillTabControl`, `BillingSettingsTabControl` และ `ReportTabControl` อ้างถึง Infrastructure โดยตรง เช่น `SqliteBackupService` และตัวส่งออก Excel
+- `MainForm`, `BillingSettingsTabControl` และ `ReportTabControl` อ้างถึง Infrastructure โดยตรง เช่น `SqliteBackupService` และตัวส่งออก Excel
 
 ## ลำดับการออกบิลหนึ่งใบ
 

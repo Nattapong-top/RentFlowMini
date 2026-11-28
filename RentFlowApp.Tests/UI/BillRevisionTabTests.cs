@@ -60,6 +60,8 @@ public class BillRevisionTabTests
                 monthlyMeterReadingRepository: readings,
                 billRepository: Bills,
                 tenantRepository: tenants,
+                billingSettingsRepository: new InMemoryBillingSettingsRepository(),
+                invoiceSettingsRepository: new InMemoryInvoiceSettingsRepository(),
                 confirmBillRevision: message =>
                 {
                     ConfirmMessages.Add(message);
