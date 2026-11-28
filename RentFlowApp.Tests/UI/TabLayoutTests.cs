@@ -62,8 +62,11 @@ public class TabLayoutTests
             Tab = new MonthlyBillTabControl(
                 new CreateMonthlyBillService(bills),
                 rooms,
+                monthlyMeterReadingRepository: new InMemoryMonthlyMeterReadingRepository(),
                 billRepository: bills,
-                tenantRepository: tenants);
+                tenantRepository: tenants,
+                billingSettingsRepository: new InMemoryBillingSettingsRepository(),
+                invoiceSettingsRepository: new InMemoryInvoiceSettingsRepository());
             _form.Controls.Add(Tab);
             HiddenTestWindows.ShowHidden(_form);
             Tab.RefreshBillGrid();
@@ -189,8 +192,11 @@ public class TabLayoutTests
             var tab = new MonthlyBillTabControl(
                 new CreateMonthlyBillService(bills),
                 rooms,
+                monthlyMeterReadingRepository: new InMemoryMonthlyMeterReadingRepository(),
                 billRepository: bills,
-                tenantRepository: new InMemoryTenantRepository());
+                tenantRepository: new InMemoryTenantRepository(),
+                billingSettingsRepository: new InMemoryBillingSettingsRepository(),
+                invoiceSettingsRepository: new InMemoryInvoiceSettingsRepository());
             host.Controls.Add(tab);
             form.Controls.Add(host);
             HiddenTestWindows.ShowHidden(form);

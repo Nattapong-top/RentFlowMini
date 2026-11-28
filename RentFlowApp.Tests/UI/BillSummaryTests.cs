@@ -68,7 +68,9 @@ public class BillSummaryTests
                 rooms,
                 monthlyMeterReadingRepository: meters,
                 billRepository: bills,
-                tenantRepository: tenants);
+                tenantRepository: tenants,
+                billingSettingsRepository: new InMemoryBillingSettingsRepository(),
+                invoiceSettingsRepository: new InMemoryInvoiceSettingsRepository());
             form.Controls.Add(tab);
             HiddenTestWindows.ShowHidden(form);
             Find<CheckBox>(tab, "ChargeMotorcycleCheckBox").Checked = true;
@@ -116,7 +118,14 @@ public class BillSummaryTests
                 BillingPeriod.Create(DateTime.Now.ToString("yyyy-MM", System.Globalization.CultureInfo.InvariantCulture)),
                 BillingCalculator.Calculate(3000m, meter, meter, meter, meter, 19m, 8m)));
             using var form = new Form();
-            var tab = new MonthlyBillTabControl(new CreateMonthlyBillService(bills), rooms, billRepository: bills);
+            var tab = new MonthlyBillTabControl(
+                new CreateMonthlyBillService(bills),
+                rooms,
+                monthlyMeterReadingRepository: new InMemoryMonthlyMeterReadingRepository(),
+                billRepository: bills,
+                tenantRepository: new InMemoryTenantRepository(),
+                billingSettingsRepository: new InMemoryBillingSettingsRepository(),
+                invoiceSettingsRepository: new InMemoryInvoiceSettingsRepository());
             form.Controls.Add(tab);
             HiddenTestWindows.ShowHidden(form);
 
@@ -153,7 +162,11 @@ public class BillSummaryTests
             var tab = new MonthlyBillTabControl(
                 new CreateMonthlyBillService(bills),
                 rooms,
-                billRepository: bills);
+                monthlyMeterReadingRepository: new InMemoryMonthlyMeterReadingRepository(),
+                billRepository: bills,
+                tenantRepository: new InMemoryTenantRepository(),
+                billingSettingsRepository: new InMemoryBillingSettingsRepository(),
+                invoiceSettingsRepository: new InMemoryInvoiceSettingsRepository());
             form.Controls.Add(tab);
             HiddenTestWindows.ShowHidden(form);
 
@@ -194,7 +207,9 @@ public class BillSummaryTests
                 rooms,
                 monthlyMeterReadingRepository: meters,
                 billRepository: bills,
-                tenantRepository: tenants);
+                tenantRepository: tenants,
+                billingSettingsRepository: new InMemoryBillingSettingsRepository(),
+                invoiceSettingsRepository: new InMemoryInvoiceSettingsRepository());
             form.Controls.Add(tab);
             HiddenTestWindows.ShowHidden(form);
             var button = Find<Button>(tab, "CreateBillButton");
@@ -230,7 +245,14 @@ public class BillSummaryTests
             }
 
             using var form = new Form();
-            var tab = new MonthlyBillTabControl(new CreateMonthlyBillService(bills), rooms, billRepository: bills);
+            var tab = new MonthlyBillTabControl(
+                new CreateMonthlyBillService(bills),
+                rooms,
+                monthlyMeterReadingRepository: new InMemoryMonthlyMeterReadingRepository(),
+                billRepository: bills,
+                tenantRepository: new InMemoryTenantRepository(),
+                billingSettingsRepository: new InMemoryBillingSettingsRepository(),
+                invoiceSettingsRepository: new InMemoryInvoiceSettingsRepository());
             form.Controls.Add(tab);
             HiddenTestWindows.ShowHidden(form);
 
@@ -265,7 +287,9 @@ public class BillSummaryTests
                 rooms,
                 monthlyMeterReadingRepository: meters,
                 billRepository: bills,
-                tenantRepository: tenants);
+                tenantRepository: tenants,
+                billingSettingsRepository: new InMemoryBillingSettingsRepository(),
+                invoiceSettingsRepository: new InMemoryInvoiceSettingsRepository());
             form.Controls.Add(tab);
             HiddenTestWindows.ShowHidden(form);
             var createButton = Find<Button>(tab, "CreateBillButton");

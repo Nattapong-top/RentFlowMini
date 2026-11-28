@@ -5,6 +5,7 @@ using RentFlowApp.Domain.ValueObjects;
 using RentFlowApp.Forms;
 using RentFlowApp.Infrastructure.Billing;
 using RentFlowApp.Infrastructure.Rooms;
+using RentFlowApp.Infrastructure.Tenants;
 using static RentFlowApp.Tests.UI.InputTestHelper;
 
 namespace RentFlowApp.Tests.UI;
@@ -79,7 +80,10 @@ public class MonthlyInvoicePrintingTests
             var tab = new MonthlyBillTabControl(
                 createBillService,
                 roomRepo,
+                monthlyMeterReadingRepository: new InMemoryMonthlyMeterReadingRepository(),
                 billRepository: billRepo,
+                tenantRepository: new InMemoryTenantRepository(),
+                billingSettingsRepository: new InMemoryBillingSettingsRepository(),
                 invoiceSettingsRepository: settingsRepo,
                 showInvoicePreview: document => printed = document.Invoices)
             {
@@ -126,6 +130,11 @@ public class MonthlyInvoicePrintingTests
             var tab = new MonthlyBillTabControl(
                 null,
                 roomRepo,
+                monthlyMeterReadingRepository: new InMemoryMonthlyMeterReadingRepository(),
+                billRepository: new InMemoryBillRepository(),
+                tenantRepository: new InMemoryTenantRepository(),
+                billingSettingsRepository: new InMemoryBillingSettingsRepository(),
+                invoiceSettingsRepository: new InMemoryInvoiceSettingsRepository(),
                 showInvoicePreview: _ => previewShown = true);
             form.Controls.Add(tab);
             HiddenTestWindows.ShowHidden(form);

@@ -4,6 +4,7 @@ using RentFlowApp.Domain.ValueObjects;
 using RentFlowApp.Forms;
 using RentFlowApp.Infrastructure.Billing;
 using RentFlowApp.Infrastructure.Rooms;
+using RentFlowApp.Infrastructure.Tenants;
 using static RentFlowApp.Tests.UI.InputTestHelper;
 
 namespace RentFlowApp.Tests.UI;
@@ -151,7 +152,15 @@ public class InputBehaviorTests
                 room.Id, period, 3000m, meter, meter, meter, meter, 19m, 8m, Tenant: TestTenants.Snapshot()));
 
             using var form = new Form();
-            var tab = new MonthlyBillTabControl(createBill, rooms, billRepository: bills, confirmBillRevision: _ => true)
+            var tab = new MonthlyBillTabControl(
+                createBill,
+                rooms,
+                monthlyMeterReadingRepository: new InMemoryMonthlyMeterReadingRepository(),
+                billRepository: bills,
+                tenantRepository: new InMemoryTenantRepository(),
+                billingSettingsRepository: new InMemoryBillingSettingsRepository(),
+                invoiceSettingsRepository: new InMemoryInvoiceSettingsRepository(),
+                confirmBillRevision: _ => true)
             {
                 Dock = DockStyle.Fill
             };

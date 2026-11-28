@@ -137,7 +137,9 @@ public class ErrorMessageTests
                 rooms,
                 monthlyMeterReadingRepository: meters,
                 billRepository: bills,
-                tenantRepository: tenants);
+                tenantRepository: tenants,
+                billingSettingsRepository: new InMemoryBillingSettingsRepository(),
+                invoiceSettingsRepository: new InMemoryInvoiceSettingsRepository());
             form.Controls.Add(tab);
             HiddenTestWindows.ShowHidden(form);
 
@@ -174,7 +176,8 @@ public class ErrorMessageTests
                 monthlyMeterReadingRepository: meters,
                 billRepository: bills,
                 tenantRepository: tenants,
-                billingSettingsRepository: new FailingSettingsRepository(new IOException(InternalDetail), null));
+                billingSettingsRepository: new FailingSettingsRepository(new IOException(InternalDetail), null),
+                invoiceSettingsRepository: new InMemoryInvoiceSettingsRepository());
             form.Controls.Add(tab);
             HiddenTestWindows.ShowHidden(form);
 

@@ -11,6 +11,7 @@
 - **v0.1.0 (2026-11-08):** งานประจำเดือนครบ ตั้งแต่ตั้งค่า เพิ่มห้องและผู้เช่า บันทึกมิเตอร์ ออกบิล พิมพ์ใบแจ้งหนี้ รับชำระ จนถึงรายงาน เก็บข้อมูลใน SQLite พร้อมสำรองและกู้คืน
 - **v0.2.0 (2026-11-17):** แยก logic ออกจากหน้าจอไปที่ `RentFlow.Core` (ADR-004) โหมดสีตาม Windows ล็อกมิเตอร์ของบิลที่ชำระแล้ว ต้องบันทึกมิเตอร์ก่อนออกบิล และแก้มิเตอร์ของรอบแรก
 - **เอกสาร (หลัง v0.2.0):** จัดโครงเอกสาร เพิ่ม diagram และรวมกติกาธุรกิจไว้ที่ [business-rules.md](business-rules.md)
+- **ปรับโครงสร้าง (หลัง v0.2.0):** ย้าย logic ที่เหลือของแท็บสร้างบิลออกจาก `MonthlyBillTabControl` ไปที่ Core ครบตาม ADR-004 (#33, #34, #35)
 
 ## งานถัดไป
 
@@ -19,8 +20,7 @@
 | งาน | เหตุผล | อ้างอิง |
 | --- | --- | --- |
 | รับความเห็นจากผู้ใช้ v0.2.0 และแก้ปัญหาที่พบ | v0.2.0 ออกเป็นรุ่นทดลองให้ผู้ใช้ลองเอง | - |
-| ย้าย logic ของแท็บสร้างบิลออกจาก `MonthlyBillTabControl` ไปที่ Core | เป็นแท็บเดียวที่ยังมี logic อยู่ในหน้าจอ | ADR-004, [architecture.md](architecture.md) |
-| เลิกให้หน้าจออ้างถึง Infrastructure โดยตรง | `MainForm`, `MonthlyBillTabControl`, `BillingSettingsTabControl` และ `ReportTabControl` ยังเรียก Infrastructure เอง | [architecture.md](architecture.md) |
+| เลิกให้หน้าจออ้างถึง Infrastructure โดยตรง | `MainForm`, `BillingSettingsTabControl` และ `ReportTabControl` ยังเรียก Infrastructure เอง | [architecture.md](architecture.md) |
 | คัดลอกไฟล์สำรองออกนอกเครื่อง | ตอนนี้ไฟล์สำรองอยู่ในดิสก์เดียวกับข้อมูล ถ้าเครื่องเสียจะหายทั้งหมด | [current-code-status.md](current-code-status.md#ความเสี่ยงและข้อจำกัด) |
 | รวมโฟลเดอร์ `Infrastucture` (สะกดผิด) กับ `Infrastructure` ใน `RentFlowApp.Tests` | ให้เทสต์ของชั้นเดียวกันอยู่ที่เดียว | - |
 

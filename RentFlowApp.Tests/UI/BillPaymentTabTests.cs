@@ -5,6 +5,7 @@ using RentFlowApp.Domain.ValueObjects;
 using RentFlowApp.Forms;
 using RentFlowApp.Infrastructure.Billing;
 using RentFlowApp.Infrastructure.Rooms;
+using RentFlowApp.Infrastructure.Tenants;
 using static RentFlowApp.Tests.UI.InputTestHelper;
 
 namespace RentFlowApp.Tests.UI;
@@ -36,7 +37,10 @@ public class BillPaymentTabTests
             _tab = new MonthlyBillTabControl(
                 _createBillService,
                 roomRepo,
+                monthlyMeterReadingRepository: new InMemoryMonthlyMeterReadingRepository(),
                 billRepository: Bills,
+                tenantRepository: new InMemoryTenantRepository(),
+                billingSettingsRepository: new InMemoryBillingSettingsRepository(),
                 invoiceSettingsRepository: invoiceSettings,
                 showInvoicePreview: document => Printed = document.Invoices,
                 confirmCancelPayment: message =>
