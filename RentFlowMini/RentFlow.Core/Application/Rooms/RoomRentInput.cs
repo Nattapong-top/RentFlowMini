@@ -12,7 +12,7 @@ public static class RoomRentInput
         out decimal monthlyRent,
         [NotNullWhen(false)] out string? error)
     {
-        if (!decimal.TryParse(text?.Trim(), out monthlyRent) || monthlyRent < 0)
+        if (!DecimalInput.TryParse(text, out monthlyRent) || monthlyRent < 0)
         {
             monthlyRent = 0m;
             error = InvalidRentMessage;

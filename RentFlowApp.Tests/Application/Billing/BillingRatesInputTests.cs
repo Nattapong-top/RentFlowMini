@@ -1,36 +1,17 @@
-using System.Globalization;
 using RentFlowApp.Application.Billing;
 
 namespace RentFlowApp.Tests.Application.Billing;
 
 public class BillingRatesInputTests
 {
-    // การแปลงตัวเลขขึ้นกับภาษาของเครื่อง จึงกำหนดเป็นภาษาไทยที่แอปใช้จริง ผลจะได้ไม่เปลี่ยนตามเครื่องที่รันเทสต์
-    private static void WithThaiCulture(Action action)
-    {
-        var originalCulture = CultureInfo.CurrentCulture;
-        CultureInfo.CurrentCulture = new CultureInfo("th-TH");
-        try
-        {
-            action();
-        }
-        finally
-        {
-            CultureInfo.CurrentCulture = originalCulture;
-        }
-    }
-
     [Fact]
     public void TryParse_WithValidRates_ReturnsAllRatesInOrder()
     {
-        WithThaiCulture(() =>
-        {
-            var isValid = BillingRatesInput.TryParse(" 19 ", "8.5", "100", "0", "60", out var rates, out var error);
+        var isValid = BillingRatesInput.TryParse(" 19 ", "8.5", "100", "0", "60", out var rates, out var error);
 
-            Assert.True(isValid);
-            Assert.Null(error);
-            Assert.Equal(new BillingRateValues(19m, 8.5m, 100m, 0m, 60m), rates);
-        });
+        Assert.True(isValid);
+        Assert.Null(error);
+        Assert.Equal(new BillingRateValues(19m, 8.5m, 100m, 0m, 60m), rates);
     }
 
     [Theory]
@@ -44,26 +25,33 @@ public class BillingRatesInputTests
         var texts = new[] { "19", "8", "100", "500", "60" };
         texts[invalidIndex] = invalidText!;
 
-        WithThaiCulture(() =>
-        {
-            var isValid = BillingRatesInput.TryParse(
-                texts[0], texts[1], texts[2], texts[3], texts[4], out var rates, out var error);
+        var isValid = BillingRatesInput.TryParse(
+            texts[0], texts[1], texts[2], texts[3], texts[4], out var rates, out var error);
 
-            Assert.False(isValid);
-            Assert.Null(rates);
-            Assert.Equal(expected, error);
-        });
+        Assert.False(isValid);
+        Assert.Null(rates);
+        Assert.Equal(expected, error);
     }
 
     [Fact]
     public void TryParse_WithSeveralInvalidRates_ReturnsMessageOfFirstInvalidRate()
     {
-        WithThaiCulture(() =>
-        {
-            var isValid = BillingRatesInput.TryParse("19", "abc", "100", "-5", "x", out _, out var error);
+        var isValid = BillingRatesInput.TryParse("19", "abc", "100", "-5", "x", out _, out var error);
 
-            Assert.False(isValid);
-            Assert.Equal("กรุณาระบุค่าไฟฟ้าเป็นตัวเลขที่ไม่ติดลบ", error);
+        Assert.False(isValid);
+        Assert.Equal("กรุณาระบุค่าไฟฟ้าเป็นตัวเลขที่ไม่ติดลบ", error);
+    }
+
+    // ISSUE-003: เครื่องที่ใช้จุลภาคเป็นจุดทศนิยมเคยอ่าน 8.5 เป็น 85
+    [Theory]
+    [InlineData("de-DE")]
+    [InlineData("fr-FR")]
+    public void TryParse_OnCultureWithCommaDecimal_StillReadsDotAsDecimalPoint(string culture)
+    {
+        TestCulture.Use(culture, () =>
+        {
+            Assert.True(BillingRatesInput.TryParse("18.5", "8.5", "100", "0", "60", out var rates, out _));
+            Assert.Equal(new BillingRateValues(18.5m, 8.5m, 100m, 0m, 60m), rates);
         });
     }
 }

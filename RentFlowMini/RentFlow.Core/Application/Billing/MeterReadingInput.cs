@@ -13,7 +13,7 @@ public static class MeterReadingInput
             throw new InvalidMeterReadingException(meterName, "ต้องระบุค่ามิเตอร์");
         }
 
-        if (!decimal.TryParse(text.Trim(), out var value))
+        if (!DecimalInput.TryParse(text, out var value))
         {
             throw new InvalidMeterReadingException(meterName, "ต้องระบุเป็นตัวเลขที่ถูกต้อง");
         }

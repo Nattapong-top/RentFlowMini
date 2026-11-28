@@ -191,4 +191,23 @@ public class RoomTabTests
             Assert.Empty(tab.Message.Text);
         });
     }
+
+    // ISSUE-003 (B2): ค่าเช่าเดิมที่ใส่กลับลงช่องต้องอ่านกลับได้ แม้เครื่องจะตั้งภาษาอื่น
+    [Theory]
+    [InlineData("de-DE")]
+    [InlineData("fr-FR")]
+    public void Editing_OnOtherCulture_ShowsRentThatSavesBackUnchanged(string culture)
+    {
+        RunInSta(() => TestCulture.Use(culture, () =>
+        {
+            using var tab = new RoomTab();
+            DoubleClickRow(tab.Grid, 0);
+
+            Assert.Equal("3,000.00", tab.Rent.Text);
+
+            tab.Edit.PerformClick();
+
+            Assert.Equal(3000m, tab.RentOf("101"));
+        }));
+    }
 }

@@ -35,7 +35,7 @@ public static class BillingRatesInput
         out decimal rate,
         [NotNullWhen(false)] out string? error)
     {
-        if (!decimal.TryParse(text?.Trim(), out rate) || rate < 0)
+        if (!DecimalInput.TryParse(text, out rate) || rate < 0)
         {
             error = invalidMessage;
             return false;

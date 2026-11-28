@@ -246,4 +246,26 @@ public class MeterTabTests
             Assert.Equal(["99", "101"], rooms);
         });
     }
+
+    // ISSUE-003: เลขที่เติมให้ต้องเขียนด้วยจุดทศนิยม เพราะตอนบันทึกอ่านจุลภาคเป็นตัวคั่นหลักพัน
+    [Fact]
+    public void PreviousReading_OnCultureWithCommaDecimal_IsFilledWithDotDecimal()
+    {
+        RunInSta(() => TestCulture.Use("de-DE", () =>
+        {
+            using var tab = new MeterTab();
+            var roomId = tab.AddRoom("101");
+            new SaveMonthlyMeterReadingService(tab.Readings).Save(
+                roomId,
+                CurrentPeriod.GetPrevious(),
+                MeterReading.Create(0m),
+                MeterReading.Create(12.5m),
+                MeterReading.Create(0m),
+                MeterReading.Create(20.25m));
+            tab.Show();
+
+            Assert.Equal("12.5", tab.Find<TextBox>("PrevWaterTextBox").Text);
+            Assert.Equal("20.25", tab.Find<TextBox>("PrevElecTextBox").Text);
+        }));
+    }
 }

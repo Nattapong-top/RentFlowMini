@@ -1,4 +1,3 @@
-using System.Globalization;
 using RentFlowApp.Application.Rooms;
 
 namespace RentFlowApp.Tests.Application.Rooms;
@@ -6,21 +5,6 @@ namespace RentFlowApp.Tests.Application.Rooms;
 public class RoomRentInputTests
 {
     private const string InvalidRentMessage = "กรุณาระบุค่าเช่ารายเดือนเป็นจำนวนเงินที่ถูกต้อง";
-
-    // การแปลงตัวเลขขึ้นกับภาษาของเครื่อง จึงกำหนดเป็นภาษาไทยที่แอปใช้จริง ผลจะได้ไม่เปลี่ยนตามเครื่องที่รันเทสต์
-    private static void WithThaiCulture(Action action)
-    {
-        var originalCulture = CultureInfo.CurrentCulture;
-        CultureInfo.CurrentCulture = new CultureInfo("th-TH");
-        try
-        {
-            action();
-        }
-        finally
-        {
-            CultureInfo.CurrentCulture = originalCulture;
-        }
-    }
 
     [Theory]
     [InlineData("3000", 3000)]
@@ -30,14 +14,11 @@ public class RoomRentInputTests
     [InlineData("3,000.00", 3000)]
     public void TryParse_WithValidRent_ReturnsRentWithoutError(string text, decimal expected)
     {
-        WithThaiCulture(() =>
-        {
-            var isValid = RoomRentInput.TryParse(text, out var monthlyRent, out var error);
+        var isValid = RoomRentInput.TryParse(text, out var monthlyRent, out var error);
 
-            Assert.True(isValid);
-            Assert.Equal(expected, monthlyRent);
-            Assert.Null(error);
-        });
+        Assert.True(isValid);
+        Assert.Equal(expected, monthlyRent);
+        Assert.Null(error);
     }
 
     [Theory]
@@ -48,12 +29,22 @@ public class RoomRentInputTests
     [InlineData("-1")]
     public void TryParse_WithInvalidOrNegativeRent_ReturnsError(string? text)
     {
-        WithThaiCulture(() =>
-        {
-            var isValid = RoomRentInput.TryParse(text, out _, out var error);
+        var isValid = RoomRentInput.TryParse(text, out _, out var error);
 
-            Assert.False(isValid);
-            Assert.Equal(InvalidRentMessage, error);
+        Assert.False(isValid);
+        Assert.Equal(InvalidRentMessage, error);
+    }
+
+    // ISSUE-003: เครื่องที่ใช้จุลภาคเป็นจุดทศนิยมเคยอ่าน 3500.50 เป็น 350,050 บาท
+    [Theory]
+    [InlineData("de-DE")]
+    [InlineData("fr-FR")]
+    public void TryParse_OnCultureWithCommaDecimal_StillReadsDotAsDecimalPoint(string culture)
+    {
+        TestCulture.Use(culture, () =>
+        {
+            Assert.True(RoomRentInput.TryParse("3500.50", out var monthlyRent, out _));
+            Assert.Equal(3500.50m, monthlyRent);
         });
     }
 }

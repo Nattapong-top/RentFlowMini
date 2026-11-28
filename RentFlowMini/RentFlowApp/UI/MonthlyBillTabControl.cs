@@ -1,4 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
+using RentFlowApp.Application;
 using RentFlowApp.Application.Billing;
 using RentFlowApp.Application.Reports;
 using RentFlowApp.Application.Rooms;
@@ -1004,14 +1005,14 @@ public class MonthlyBillTabControl : BaseTabControl
             var latest = _latestRoomDataForBillService.Get(_editingBill.Id);
             _pulledRoomData = latest;
 
-            _monthlyRentTextBox.Text = latest.MonthlyRent.ToString("0.##");
+            _monthlyRentTextBox.Text = DecimalInput.Format(latest.MonthlyRent);
             _isCableTvExemptCheckBox.Checked = latest.IsCableTvExempt;
             if (latest.Meters is { } meters)
             {
-                _prevWaterTextBox.Text = meters.PreviousWater.Value.ToString("0.##");
-                _currWaterTextBox.Text = meters.CurrentWater.Value.ToString("0.##");
-                _prevElecTextBox.Text = meters.PreviousElectricity.Value.ToString("0.##");
-                _currElecTextBox.Text = meters.CurrentElectricity.Value.ToString("0.##");
+                _prevWaterTextBox.Text = DecimalInput.Format(meters.PreviousWater.Value);
+                _currWaterTextBox.Text = DecimalInput.Format(meters.CurrentWater.Value);
+                _prevElecTextBox.Text = DecimalInput.Format(meters.PreviousElectricity.Value);
+                _currElecTextBox.Text = DecimalInput.Format(meters.CurrentElectricity.Value);
             }
 
             ShowRevisionDraft();
@@ -1151,7 +1152,7 @@ public class MonthlyBillTabControl : BaseTabControl
     }
 
     private static bool TryReadRate(TextBox textBox, out decimal rate) =>
-        decimal.TryParse(textBox.Text.Trim(), out rate) && rate >= 0;
+        DecimalInput.TryParse(textBox.Text, out rate) && rate >= 0;
 
     private UpdateBillChargesRequest BuildRevisionRequest(
         Bill editingBill,
@@ -1402,7 +1403,7 @@ public class MonthlyBillTabControl : BaseTabControl
 
     private void ApplyRoomDefaults(RoomItem room)
     {
-        _monthlyRentTextBox.Text = room.MonthlyRent.ToString("0.##");
+        _monthlyRentTextBox.Text = DecimalInput.Format(room.MonthlyRent);
         _isCableTvExemptCheckBox.Checked = room.IsCableTvExempt;
         _chargeMotorcycleCheckBox.Checked = false;
         _chargeCarCheckBox.Checked = false;
@@ -1429,10 +1430,10 @@ public class MonthlyBillTabControl : BaseTabControl
 
         // ใช้ค่าเริ่มต้นชุดเดียวกับแท็บบันทึกมิเตอร์ เลขปัจจุบันมีค่าเมื่อบันทึกมิเตอร์รอบนี้แล้วเท่านั้น
         var defaults = _meterReadingEntryService.GetEntryDefaults(selectedRoom.Id, currentPeriod);
-        _prevWaterTextBox.Text = defaults.PreviousWater.ToString("0.##");
-        _prevElecTextBox.Text = defaults.PreviousElectricity.ToString("0.##");
-        _currWaterTextBox.Text = defaults.CurrentWater?.ToString("0.##") ?? string.Empty;
-        _currElecTextBox.Text = defaults.CurrentElectricity?.ToString("0.##") ?? string.Empty;
+        _prevWaterTextBox.Text = DecimalInput.Format(defaults.PreviousWater);
+        _prevElecTextBox.Text = DecimalInput.Format(defaults.PreviousElectricity);
+        _currWaterTextBox.Text = defaults.CurrentWater is { } currentWater ? DecimalInput.Format(currentWater) : string.Empty;
+        _currElecTextBox.Text = defaults.CurrentElectricity is { } currentElectricity ? DecimalInput.Format(currentElectricity) : string.Empty;
 
         if (defaults.CurrentWater is not null && defaults.CurrentElectricity is not null)
         {
@@ -1450,11 +1451,11 @@ public class MonthlyBillTabControl : BaseTabControl
         try
         {
             var settings = _billingSettingsRepository.Get();
-            _waterRateTextBox.Text = settings.WaterRate.Amount.ToString("0.##");
-            _elecRateTextBox.Text = settings.ElectricityRate.Amount.ToString("0.##");
-            _motorcycleRateTextBox.Text = settings.MotorcycleParkingRate.Amount.ToString("0.##");
-            _carRateTextBox.Text = settings.CarParkingRate.Amount.ToString("0.##");
-            _cableTvRateTextBox.Text = settings.CableTvRate.Amount.ToString("0.##");
+            _waterRateTextBox.Text = DecimalInput.Format(settings.WaterRate.Amount);
+            _elecRateTextBox.Text = DecimalInput.Format(settings.ElectricityRate.Amount);
+            _motorcycleRateTextBox.Text = DecimalInput.Format(settings.MotorcycleParkingRate.Amount);
+            _carRateTextBox.Text = DecimalInput.Format(settings.CarParkingRate.Amount);
+            _cableTvRateTextBox.Text = DecimalInput.Format(settings.CableTvRate.Amount);
             _areRatesLoaded = true;
         }
         catch (Exception ex)
@@ -1623,17 +1624,17 @@ public class MonthlyBillTabControl : BaseTabControl
             if (roomItem.Id == bill.RoomId)
             {
                 _billRoomComboBox.SelectedItem = roomItem;
-                _monthlyRentTextBox.Text = bill.Rent.Amount.ToString("0.##");
+                _monthlyRentTextBox.Text = DecimalInput.Format(bill.Rent.Amount);
                 _chargeMotorcycleCheckBox.Checked = bill.MotorcycleParking.Amount > 0;
                 _chargeCarCheckBox.Checked = bill.CarParking.Amount > 0;
                 _isCableTvExemptCheckBox.Checked = bill.IsCableTvExempt;
 
                 if (bill.Meters is { } billMeters)
                 {
-                    _prevWaterTextBox.Text = billMeters.PreviousWater.Value.ToString("0.##");
-                    _currWaterTextBox.Text = billMeters.CurrentWater.Value.ToString("0.##");
-                    _prevElecTextBox.Text = billMeters.PreviousElectricity.Value.ToString("0.##");
-                    _currElecTextBox.Text = billMeters.CurrentElectricity.Value.ToString("0.##");
+                    _prevWaterTextBox.Text = DecimalInput.Format(billMeters.PreviousWater.Value);
+                    _currWaterTextBox.Text = DecimalInput.Format(billMeters.CurrentWater.Value);
+                    _prevElecTextBox.Text = DecimalInput.Format(billMeters.PreviousElectricity.Value);
+                    _currElecTextBox.Text = DecimalInput.Format(billMeters.CurrentElectricity.Value);
                 }
 
                 break;
@@ -1725,7 +1726,7 @@ public class MonthlyBillTabControl : BaseTabControl
             return null;
         }
 
-        if (!decimal.TryParse(text, out var value))
+        if (!DecimalInput.TryParse(text, out var value))
         {
             return null;
         }
