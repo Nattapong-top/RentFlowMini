@@ -4,7 +4,7 @@
 
 เอกสารนี้เป็นแผนการพัฒนา UI สำหรับจัดการผู้เช่า (Tenant) ในรูปแบบแท็บที่ 3 บน `RoomForm` โดยเชื่อมต่อกับ Backend ผ่าน `InMemoryTenantRepository` และ `CreateTenantService` ที่มีอยู่แล้ว **เน้นการสร้าง UI ให้ครบถ้วนก่อน โดยยังไม่สร้างตาราง SQL Server หรือ migration ในขั้นตอนนี้**
 
-- **เอกสารอ้างอิง:** [roadmap.md](../roadmap.md), [tenant-implementation-plan.md](tenant-implementation-plan.md)
+- **เอกสารอ้างอิง:** [roadmap.md](roadmap-phases-0-5.md), [tenant-implementation-plan.md](tenant-implementation-plan.md)
 - **แนวทางหลัก:** Micro Development — เน้นพัฒนา UI ทีละขั้นตอน พร้อมเขียน UI Tests ตรวจสอบพฤติกรรม
 
 ---

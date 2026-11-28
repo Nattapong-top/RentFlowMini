@@ -4,7 +4,7 @@
 
 เอกสารนี้เป็นแผนการพัฒนาการจัดเก็บข้อมูลผู้เช่า (Tenant) ลงสู่ฐานข้อมูล SQL Server จริง เพื่อให้ข้อมูลคงอยู่ถาวร (Persistent) แทนการใช้หน่วยความจำชั่วคราว (In-Memory) โดยเดินตามแนวทาง Micro Development และสถาปัตยกรรม Clean Architecture ของ RentFlowMini
 
-- **เอกสารอ้างอิง:** [roadmap.md](../roadmap.md), [tenant-implementation-plan.md](tenant-implementation-plan.md), [tenant-ui-implementation-plan.md](tenant-ui-implementation-plan.md)
+- **เอกสารอ้างอิง:** [roadmap.md](roadmap-phases-0-5.md), [tenant-implementation-plan.md](tenant-implementation-plan.md), [tenant-ui-implementation-plan.md](tenant-ui-implementation-plan.md)
 - **สถานะเริ่มต้น:** Domain, Application, UI (WinForms) และ In-Memory Repository ทำงานครบถ้วนและผ่านการทดสอบ 80 เทสต์เรียบร้อยแล้ว
 
 ### สถานะการดำเนินงานล่าสุด
