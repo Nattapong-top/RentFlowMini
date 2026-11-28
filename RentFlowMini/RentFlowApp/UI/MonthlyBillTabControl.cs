@@ -33,6 +33,8 @@ public class MonthlyBillTabControl : BaseTabControl
     private readonly Func<string, bool> _confirmBillRevision;
     private readonly LatestRoomDataForBillService _latestRoomDataForBillService;
     private readonly BillListService _billListService;
+    private readonly MonthlyBillEntryService _monthlyBillEntryService;
+    private readonly MeterReadingEntryService _meterReadingEntryService;
     private readonly Func<DateOnly> _today;
     private readonly IRoomRepository _roomRepository;
     private readonly IBillingSettingsRepository _billingSettingsRepository;
@@ -162,6 +164,8 @@ public class MonthlyBillTabControl : BaseTabControl
             _roomRepository,
             _monthlyMeterReadingRepository);
         _billListService = new BillListService(_billRepository, _roomRepository);
+        _monthlyBillEntryService = new MonthlyBillEntryService(_roomRepository, _billRepository, _tenantRepository);
+        _meterReadingEntryService = new MeterReadingEntryService(_roomRepository, _monthlyMeterReadingRepository);
         _today =today ?? (() => DateOnly.FromDateTime(DateTime.Now));
 
         Name = "MonthlyBillTabControl";
@@ -1109,10 +1113,7 @@ public class MonthlyBillTabControl : BaseTabControl
             carRate,
             _isCableTvExemptCheckBox.Checked,
             cableTvRate,
-            // เก็บผู้เช่าปัจจุบันไว้ในบิล เพื่อไม่ให้บิลเก่าเปลี่ยนชื่อตามผู้เช่าคนใหม่ของห้อง
-            _tenantRepository.GetAll().FirstOrDefault(t => t.RoomId == room.Id) is { } currentTenant
-                ? BillTenantSnapshot.From(currentTenant)
-                : null);
+            _monthlyBillEntryService.FindTenantSnapshot(room.Id));
 
     private void ShowRevisionDraft()
     {
@@ -1267,35 +1268,18 @@ public class MonthlyBillTabControl : BaseTabControl
         var selectedItem = _billRoomComboBox.SelectedItem as RoomItem;
         _billRoomComboBox.Items.Clear();
 
-        var currentPeriod = _periodSelector.GetBillingPeriod();
-        var rooms = _roomRepository.GetAll();
-        var createdBills = _billRepository.GetAll()
-            .Where(b => currentPeriod != null && b.BillingPeriod == currentPeriod)
-            .Select(b => b.RoomId)
-            .ToHashSet();
+        var rooms = _monthlyBillEntryService.GetBillableRooms(_periodSelector.GetBillingPeriod(), forceIncludeRoomId);
 
         foreach (var room in rooms)
         {
-            // ห้องว่างออกบิลไม่ได้ แต่ยังต้องแสดงตอนเปิดบิลเก่าของห้องนั้นมาแก้ไข
-            if (!_tenantRepository.ExistsByRoomId(room.Id) && room.Id != forceIncludeRoomId)
-            {
-                continue;
-            }
-
-            bool isBilled = createdBills.Contains(room.Id);
-            if (isBilled && room.Id != forceIncludeRoomId)
-            {
-                continue; // กรองห้องที่สร้างบิลรอบนี้แล้วออก (Auto-advance)
-            }
-
-            var item = new RoomItem(room.Id, room.RoomNumber.Value, room.MonthlyRent.Amount, room.IsCableTvExempt);
+            var item = new RoomItem(room.RoomId, room.RoomNumber, room.MonthlyRent, room.IsCableTvExempt);
             _billRoomComboBox.Items.Add(item);
 
             if (selectedItem != null && item.Id == selectedItem.Id)
             {
                 _billRoomComboBox.SelectedItem = item;
             }
-            else if (forceIncludeRoomId != null && room.Id == forceIncludeRoomId)
+            else if (forceIncludeRoomId != null && room.RoomId == forceIncludeRoomId)
             {
                 _billRoomComboBox.SelectedItem = item;
             }
@@ -1430,35 +1414,19 @@ public class MonthlyBillTabControl : BaseTabControl
             return;
         }
 
-        // 1. ตรวจสอบว่ารอบบิลนี้เคยบันทึกมิเตอร์ไปแล้วหรือยัง
-        var existingReading = _monthlyMeterReadingRepository.Get(selectedRoom.Id, currentPeriod);
-        if (existingReading != null)
+        // ใช้ค่าเริ่มต้นชุดเดียวกับแท็บบันทึกมิเตอร์ เลขปัจจุบันมีค่าเมื่อบันทึกมิเตอร์รอบนี้แล้วเท่านั้น
+        var defaults = _meterReadingEntryService.GetEntryDefaults(selectedRoom.Id, currentPeriod);
+        _prevWaterTextBox.Text = defaults.PreviousWater.ToString("0.##");
+        _prevElecTextBox.Text = defaults.PreviousElectricity.ToString("0.##");
+        _currWaterTextBox.Text = defaults.CurrentWater?.ToString("0.##") ?? string.Empty;
+        _currElecTextBox.Text = defaults.CurrentElectricity?.ToString("0.##") ?? string.Empty;
+
+        if (defaults.CurrentWater is not null && defaults.CurrentElectricity is not null)
         {
-            _prevWaterTextBox.Text = existingReading.PreviousWaterMeter.Value.ToString("0.##");
-            _currWaterTextBox.Text = existingReading.CurrentWaterMeter.Value.ToString("0.##");
-            _prevElecTextBox.Text = existingReading.PreviousElectricityMeter.Value.ToString("0.##");
-            _currElecTextBox.Text = existingReading.CurrentElectricityMeter.Value.ToString("0.##");
             _billMessageLabel.ForeColor = ThemePalette.Current.SuccessText;
             _billMessageLabel.Text = $"โหลดข้อมูลมิเตอร์รอบบิล {ThaiCalendar.FormatPeriod(currentPeriod)} เรียบร้อย";
             return;
         }
-
-        // 2. ถ้ายังไม่เคยบันทึกรอบนี้ ให้ดึงค่าปัจจุบันจากรอบบิลก่อนหน้ามาเป็นค่าก่อนหน้า
-        var previousPeriod = currentPeriod.GetPrevious();
-        var prevReading = _monthlyMeterReadingRepository.Get(selectedRoom.Id, previousPeriod);
-        if (prevReading != null)
-        {
-            _prevWaterTextBox.Text = prevReading.CurrentWaterMeter.Value.ToString("0.##");
-            _prevElecTextBox.Text = prevReading.CurrentElectricityMeter.Value.ToString("0.##");
-        }
-        else
-        {
-            _prevWaterTextBox.Text = "0";
-            _prevElecTextBox.Text = "0";
-        }
-
-        _currWaterTextBox.Clear();
-        _currElecTextBox.Clear();
 
         _billMessageLabel.ForeColor = ThemePalette.Current.ErrorText;
         _billMessageLabel.Text = CreateMonthlyBillService.MissingMeterReadingMessage;
