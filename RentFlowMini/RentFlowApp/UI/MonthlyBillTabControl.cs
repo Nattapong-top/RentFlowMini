@@ -32,6 +32,7 @@ public class MonthlyBillTabControl : BaseTabControl
     private readonly Func<string, bool> _confirmCancelPayment;
     private readonly Func<string, bool> _confirmBillRevision;
     private readonly LatestRoomDataForBillService _latestRoomDataForBillService;
+    private readonly BillListService _billListService;
     private readonly Func<DateOnly> _today;
     private readonly IRoomRepository _roomRepository;
     private readonly IBillingSettingsRepository _billingSettingsRepository;
@@ -160,7 +161,8 @@ public class MonthlyBillTabControl : BaseTabControl
             _billRepository,
             _roomRepository,
             _monthlyMeterReadingRepository);
-        _today = today ?? (() => DateOnly.FromDateTime(DateTime.Now));
+        _billListService = new BillListService(_billRepository, _roomRepository);
+        _today =today ?? (() => DateOnly.FromDateTime(DateTime.Now));
 
         Name = "MonthlyBillTabControl";
         // ฟอร์มและแถบปุ่มจัดตำแหน่งตายตัว จอแคบจึงต้องเลื่อนแนวนอนเพื่อให้ถึงกล่องสรุปและปุ่มรับชำระ
@@ -925,28 +927,11 @@ public class MonthlyBillTabControl : BaseTabControl
         }
     }
 
-    private static string FormatPaymentStatus(Bill bill, DateOnly today)
+    private void UpdateOutstandingSummary(OutstandingSummary summary)
     {
-        if (bill.Payment is { } payment)
-        {
-            return $"จ่ายแล้ว {ThaiCalendar.FormatDate(payment.PaidOn)} ({payment.MethodName})";
-        }
-
-        return bill.IsOverdue(today)
-            ? $"เกินกำหนด {bill.GetOverdueDays(today)} วัน"
-            : "ยังไม่จ่าย";
-    }
-
-    private void UpdateOutstandingSummary(IReadOnlyCollection<Bill> bills, DateOnly today)
-    {
-        var unpaidBills = bills.Where(bill => !bill.IsPaid).ToList();
-        int overdueCount = unpaidBills.Count(bill => bill.IsOverdue(today));
-        decimal unpaidTotal = unpaidBills.Sum(bill => bill.Total.Amount);
-
-        _outstandingSummaryLabel.ForeColor = overdueCount > 0 ? ThemePalette.Current.OverdueText : SystemColors.ControlText;
-        _outstandingSummaryLabel.Text = unpaidBills.Count == 0
-            ? "ไม่มีบิลค้างชำระ"
-            : $"ค้างชำระ {unpaidBills.Count} บิล รวม {unpaidTotal:N2} บาท (เกินกำหนด {overdueCount} บิล)";
+        _outstandingSummaryLabel.ForeColor =
+            summary.OverdueCount > 0 ? ThemePalette.Current.OverdueText : SystemColors.ControlText;
+        _outstandingSummaryLabel.Text = summary.Text;
     }
 
     private void RecordPaymentButton_Click(object? sender, EventArgs e)
@@ -1339,64 +1324,44 @@ public class MonthlyBillTabControl : BaseTabControl
 
     public void RefreshBillGrid()
     {
-        var currentPeriod = _periodSelector.GetBillingPeriod();
-        var today = _today();
-        var bills = _billRepository.GetAll()
-            .Where(b => _showOutstandingCheckBox.Checked
-                ? !b.IsPaid
-                : currentPeriod == null || b.BillingPeriod == currentPeriod)
-            .ToList();
+        var list = _billListService.GetBills(
+            _periodSelector.GetBillingPeriod(),
+            _showOutstandingCheckBox.Checked,
+            _today());
 
-        UpdateOutstandingSummary(bills, today);
+        UpdateOutstandingSummary(list.Summary);
 
-        var rooms = _roomRepository.GetAll().ToDictionary(r => r.Id, r => r.RoomNumber.Value);
+        _billGrid.DataSource = list.Items.Select(ToGridItem).ToList();
+    }
 
-        // เรียงตามวันครบกำหนดก่อน เพื่อให้มุมมองข้ามเดือนเห็นบิลที่ค้างนานที่สุดเป็นแถวแรก
-        _billGrid.DataSource = bills
-            .OrderBy(b => b.DueDate)
-            .ThenBy(b => rooms.TryGetValue(b.RoomId, out var num) ? num : "", RoomNumber.DisplayOrder)
-            .Select((bill, index) =>
-            {
-                var roomNum = rooms.TryGetValue(bill.RoomId, out var num) ? num : "-";
-                string tenantName = bill.Tenant?.FullName ?? "-";
+    private static BillGridItem ToGridItem(BillListItem item)
+    {
+        var meters = item.Meters;
 
-                string waterReading = "-";
-                string waterUsed = "-";
-                string elecReading = "-";
-                string elecUsed = "-";
-
-                if (bill.Meters is { } meters)
-                {
-                    waterReading = $"{meters.PreviousWater.Value:0.##} -> {meters.CurrentWater.Value:0.##}";
-                    waterUsed = meters.WaterUsage.ToString("0.##");
-                    elecReading = $"{meters.PreviousElectricity.Value:0.##} -> {meters.CurrentElectricity.Value:0.##}";
-                    elecUsed = meters.ElectricityUsage.ToString("0.##");
-                }
-
-                return new BillGridItem(
-                    BillId: bill.Id,
-                    Sequence: index + 1,
-                    InvoiceNumber: bill.InvoiceNumber,
-                    RoomNumber: roomNum,
-                    TenantName: tenantName,
-                    BillingPeriodDisplay: bill.BillingPeriod.ToBuddhistValue(),
-                    CreatedAtDisplay: ThaiCalendar.FormatDate(bill.CreatedAt),
-                    DueDateDisplay: ThaiCalendar.FormatDate(bill.DueDate),
-                    PaymentStatus: FormatPaymentStatus(bill, today),
-                    IsOverdue: bill.IsOverdue(today),
-                    RentAmount: bill.Rent.Amount.ToString("N2"),
-                    WaterReading: waterReading,
-                    WaterUsed: waterUsed,
-                    WaterAmount: bill.Water.Amount.ToString("N2"),
-                    ElecReading: elecReading,
-                    ElecUsed: elecUsed,
-                    ElecAmount: bill.Electricity.Amount.ToString("N2"),
-                    MotorcycleAmount: bill.MotorcycleParking.Amount.ToString("N2"),
-                    CarAmount: bill.CarParking.Amount.ToString("N2"),
-                    CableAmount: bill.CableTv.Amount.ToString("N2"),
-                    TotalAmount: bill.Total.Amount.ToString("N2"));
-            })
-            .ToList();
+        return new BillGridItem(
+            BillId: item.BillId,
+            Sequence: item.Sequence,
+            InvoiceNumber: item.InvoiceNumber,
+            RoomNumber: item.RoomNumber,
+            TenantName: item.TenantName,
+            BillingPeriodDisplay: item.BillingPeriod.ToBuddhistValue(),
+            CreatedAtDisplay: ThaiCalendar.FormatDate(item.CreatedAt),
+            DueDateDisplay: ThaiCalendar.FormatDate(item.DueDate),
+            PaymentStatus: item.PaymentStatus,
+            IsOverdue: item.IsOverdue,
+            RentAmount: item.Rent.ToString("N2"),
+            WaterReading: meters is null ? "-" : $"{meters.PreviousWater.Value:0.##} -> {meters.CurrentWater.Value:0.##}",
+            WaterUsed: meters?.WaterUsage.ToString("0.##") ?? "-",
+            WaterAmount: item.Water.ToString("N2"),
+            ElecReading: meters is null
+                ? "-"
+                : $"{meters.PreviousElectricity.Value:0.##} -> {meters.CurrentElectricity.Value:0.##}",
+            ElecUsed: meters?.ElectricityUsage.ToString("0.##") ?? "-",
+            ElecAmount: item.Electricity.ToString("N2"),
+            MotorcycleAmount: item.MotorcycleParking.ToString("N2"),
+            CarAmount: item.CarParking.ToString("N2"),
+            CableAmount: item.CableTv.ToString("N2"),
+            TotalAmount: item.Total.ToString("N2"));
     }
 
     private void BillRoomComboBox_SelectedIndexChanged(object? sender, EventArgs e)
