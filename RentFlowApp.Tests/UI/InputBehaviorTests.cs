@@ -24,7 +24,7 @@ public class InputBehaviorTests
             child is DataGridView grid ? [grid] : FindGrids(child));
 
     private static MainForm CreateForm(InMemoryRoomRepository rooms) =>
-        new(new CreateRoomService(rooms), rooms);
+        TestMainForm.Create(new CreateRoomService(rooms), rooms);
 
     [Fact]
     public void AllGrids_GrowHeaderToFitWrappedText()

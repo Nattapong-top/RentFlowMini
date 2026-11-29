@@ -1,7 +1,7 @@
 # บันทึกการตัดสินใจ (Architecture Decision Records)
 
 **สถานะ:** ใช้งานอยู่
-**อัปเดตล่าสุด:** 2026-11-28
+**อัปเดตล่าสุด:** 2026-11-29
 **ผู้อ่าน:** เจ้าของโปรเจ็กต์และ AI ที่ช่วยพัฒนา
 
 บันทึกเหตุผลของการตัดสินใจที่มีผลต่อ architecture, domain, workflow, data หรือการดูแลระบบ ไม่ใช้ไฟล์นี้แทน requirement หรือข้อเท็จจริงที่ยังไม่ได้อนุมัติ
@@ -120,7 +120,7 @@
 ของเดิมจะรื้อทีละแท็บเมื่อเจ้าของโปรเจ็กต์สั่ง แผนที่เสนอไว้:
 1. ย้าย Domain, Application และ Infrastructure ไปโปรเจกต์ `RentFlow.Core` ที่เป็น `net10.0` ให้ compiler กันการอ้าง WinForms
 2. ย้าย logic ของแต่ละแท็บเข้า Application โดยเริ่มจากแท็บเล็ก แล้วจบที่ `MonthlyBillTabControl`
-   - ความคืบหน้า: ขั้นที่ 1 เสร็จแล้ว (PR #21); แท็บห้องพักเสร็จแล้วเมื่อ 2026-11-14 (`RoomListService`, `RoomRentInput`) ข้อความแจ้งผลสำเร็จยังอยู่ในหน้าจอ; แท็บมิเตอร์เสร็จแล้วเมื่อ 2026-11-15 (`MeterReadingEntryService`, `MeterReadingInput`, `MeterReadingSaveResult.IsUpdate`); ตอนทำแท็บบิลให้เปลี่ยนการเติมค่ามิเตอร์ไปใช้ `GetEntryDefaults` ด้วย; แท็บตั้งค่าเสร็จแล้วเมื่อ 2026-11-15 (`BillingRatesInput`, `InvoiceSettingsService`, `BackupStatusText`, `UpdateBillingSettingsService.GetCurrent/Update(BillingRateValues)`) หน้าจออ่านและบันทึกผ่าน service ทั้งหมดตามที่เจ้าของโปรเจ็กต์สั่ง; แท็บสร้างบิลเสร็จแล้วเมื่อ 2026-11-28 (`BillListService`, `MonthlyBillEntryService`, ใช้ `GetEntryDefaults`, `RoomRentInput` และ `BillingRatesInput`) (#33, #34, #35); ISSUE-003 (การแปลงตัวเลขเงินตามภาษาเครื่อง) แก้แล้วเป็นงาน bug fix แยก (#36) ทุกแท็บใช้ `DecimalInput` ใน Core
+   - ความคืบหน้า: ขั้นที่ 1 เสร็จแล้ว (PR #21); แท็บห้องพักเสร็จแล้วเมื่อ 2026-11-14 (`RoomListService`, `RoomRentInput`) ข้อความแจ้งผลสำเร็จยังอยู่ในหน้าจอ; แท็บมิเตอร์เสร็จแล้วเมื่อ 2026-11-15 (`MeterReadingEntryService`, `MeterReadingInput`, `MeterReadingSaveResult.IsUpdate`); ตอนทำแท็บบิลให้เปลี่ยนการเติมค่ามิเตอร์ไปใช้ `GetEntryDefaults` ด้วย; แท็บตั้งค่าเสร็จแล้วเมื่อ 2026-11-15 (`BillingRatesInput`, `InvoiceSettingsService`, `BackupStatusText`, `UpdateBillingSettingsService.GetCurrent/Update(BillingRateValues)`) หน้าจออ่านและบันทึกผ่าน service ทั้งหมดตามที่เจ้าของโปรเจ็กต์สั่ง; แท็บสร้างบิลเสร็จแล้วเมื่อ 2026-11-28 (`BillListService`, `MonthlyBillEntryService`, ใช้ `GetEntryDefaults`, `RoomRentInput` และ `BillingRatesInput`) (#33, #34, #35); ISSUE-003 (การแปลงตัวเลขเงินตามภาษาเครื่อง) แก้แล้วเป็นงาน bug fix แยก (#36) ทุกแท็บใช้ `DecimalInput` ใน Core; หน้าจอเลิกอ้าง Infrastructure ทั้งหมดเมื่อ 2026-11-29 (`IBackupService`, ตัวส่งออก Excel และ repository ส่งเข้ามาจาก `Program.cs`) มี `UiLayerBoundaryTests` เฝ้าไว้
 
 ### Consequences
 - logic ใหม่มีเทสต์ที่ไม่ต้องเปิดฟอร์ม

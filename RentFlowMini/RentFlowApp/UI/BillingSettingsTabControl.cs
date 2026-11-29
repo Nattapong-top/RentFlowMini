@@ -1,7 +1,6 @@
 using RentFlowApp.Application;
 using RentFlowApp.Application.Billing;
 using RentFlowApp.Application.Settings;
-using RentFlowApp.Infrastructure.Sqlite;
 
 namespace RentFlowApp.Forms;
 
@@ -23,7 +22,7 @@ public class BillingSettingsTabControl : BaseTabControl
     private readonly TextBox _bankAccountTextBox = new();
     private readonly Button _saveInvoiceSettingsButton = new();
 
-    private readonly SqliteBackupService? _backupService;
+    private readonly IBackupService? _backupService;
     private readonly Label _lastBackupLabel = new();
 
     private readonly AppearanceModeService? _appearanceModeService;
@@ -35,7 +34,7 @@ public class BillingSettingsTabControl : BaseTabControl
         IBillingSettingsRepository settingsRepository,
         UpdateBillingSettingsService updateSettingsService,
         IInvoiceSettingsRepository invoiceSettingsRepository,
-        SqliteBackupService? backupService = null,
+        IBackupService? backupService = null,
         AppearanceModeService? appearanceModeService = null,
         Func<bool>? confirmRestart = null,
         Action? restartApplication = null)

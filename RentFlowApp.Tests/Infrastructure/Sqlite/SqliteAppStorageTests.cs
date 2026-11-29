@@ -306,7 +306,7 @@ public sealed class SqliteAppStorageTests : IDisposable
 
     private static MainForm CreateForm(SqliteAppStorage storage)
     {
-        return new MainForm(
+        return TestMainForm.Create(
             new CreateRoomService(storage.Rooms),
             storage.Rooms,
             new CreateMonthlyBillService(storage.Bills),
