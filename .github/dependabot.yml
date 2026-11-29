@@ -1,0 +1,48 @@
+version: 2
+
+updates:
+  # NuGet packages of every project. Directories are listed explicitly because
+  # the solution file is .slnx.
+  - package-ecosystem: "nuget"
+    directories:
+      - "/RentFlowMini/RentFlow.Core"
+      - "/RentFlowMini/RentFlowApp"
+      - "/RentFlowApp.Tests"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "09:00"
+      timezone: "Asia/Bangkok"
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "chore"
+      include: "scope"
+    # Major versions of Microsoft.Data.Sqlite follow the .NET release. Skip them
+    # until the projects move from net10.0 to .NET 11.
+    ignore:
+      - dependency-name: "Microsoft.Data.Sqlite"
+        update-types:
+          - "version-update:semver-major"
+    # Minor and patch updates come as one pull request per run. Major updates
+    # stay as separate pull requests, since they can break the build or tests.
+    groups:
+      nuget-minor-and-patch:
+        update-types:
+          - "minor"
+          - "patch"
+
+  # Actions used by the workflows in .github/workflows.
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "09:00"
+      timezone: "Asia/Bangkok"
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "ci"
+    groups:
+      github-actions:
+        patterns:
+          - "*"
