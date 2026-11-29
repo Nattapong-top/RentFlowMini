@@ -23,7 +23,7 @@ public sealed record YearlyReport(int Year, IReadOnlyList<YearlyReportRow> Month
     public const string BillCountHeader = "บิล";
 
     public static readonly IReadOnlyList<string> AmountHeaders =
-        ["ค่าเช่า", "ค่าน้ำ", "ค่าไฟ", "จอดรถ", "Cable TV", "เรียกเก็บ", "รับแล้ว", "ค้างชำระ"];
+        ["ค่าเช่า", "ค่าน้ำประปา", "ค่าไฟฟ้า", "จอดรถ", "Cable TV", "เรียกเก็บ", "รับแล้ว", "ค้างชำระ"];
 
     public int BuddhistYear => Year + 543;
 

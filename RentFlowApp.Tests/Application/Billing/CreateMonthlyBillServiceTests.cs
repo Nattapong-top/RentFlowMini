@@ -215,7 +215,7 @@ public class CreateMonthlyBillServiceTests
         var draft = service.Preview(DraftRequest(hasCurrentElectricity: false));
 
         Assert.Null(draft.Bill);
-        Assert.Equal("ยังไม่มีข้อมูลบันทึกมิเตอร์ของรอบบิลนี้ กรุณาบันทึกมิเตอร์น้ำ-ไฟก่อนทำการสร้างบิล", draft.Reason);
+        Assert.Equal("ยังไม่มีข้อมูลบันทึกมิเตอร์ของรอบบิลนี้ กรุณาบันทึกมิเตอร์น้ำประปา-ไฟฟ้าก่อนทำการสร้างบิล", draft.Reason);
     }
 
     [Fact]
@@ -242,7 +242,7 @@ public class CreateMonthlyBillServiceTests
     }
 
     private const string MissingMeterReadingMessage =
-        "ยังไม่มีข้อมูลบันทึกมิเตอร์ของรอบบิลนี้ กรุณาบันทึกมิเตอร์น้ำ-ไฟก่อนทำการสร้างบิล";
+        "ยังไม่มีข้อมูลบันทึกมิเตอร์ของรอบบิลนี้ กรุณาบันทึกมิเตอร์น้ำประปา-ไฟฟ้าก่อนทำการสร้างบิล";
 
     private static void SaveReading(
         InMemoryMonthlyMeterReadingRepository readings, RoomId roomId, BillingPeriod billingPeriod) =>

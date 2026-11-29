@@ -15,7 +15,7 @@ public class CreateBillDraftTabTests
 {
     private const string SummaryTitle = "สรุปรายละเอียดบิล";
     private const string DraftSummaryTitle = "สรุปรายละเอียดบิล (ร่าง ยังไม่บันทึก)";
-    private const string MissingMeterMessage = "ยังไม่มีข้อมูลบันทึกมิเตอร์ของรอบบิลนี้ กรุณาบันทึกมิเตอร์น้ำ-ไฟก่อนทำการสร้างบิล";
+    private const string MissingMeterMessage = "ยังไม่มีข้อมูลบันทึกมิเตอร์ของรอบบิลนี้ กรุณาบันทึกมิเตอร์น้ำประปา-ไฟฟ้าก่อนทำการสร้างบิล";
 
     private static readonly BillingPeriod ThisMonth =
         BillingPeriod.Create(DateTime.Now.ToString("yyyy-MM", CultureInfo.InvariantCulture));

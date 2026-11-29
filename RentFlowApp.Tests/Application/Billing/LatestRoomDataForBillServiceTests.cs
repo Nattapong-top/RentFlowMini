@@ -89,7 +89,7 @@ public class LatestRoomDataForBillServiceTests
         Assert.Equal(3500m, latest.MonthlyRent);
         Assert.True(latest.IsCableTvExempt);
         Assert.Null(latest.Meters);
-        Assert.Equal("บิลนี้ไม่ได้เก็บอัตราค่าน้ำและค่าไฟไว้ จึงดึงได้เฉพาะค่าเช่าและสถานะยกเว้น Cable TV", latest.Notice);
+        Assert.Equal("บิลนี้ไม่ได้เก็บอัตราค่าน้ำประปาและค่าไฟฟ้าไว้ จึงดึงได้เฉพาะค่าเช่าและสถานะยกเว้น Cable TV", latest.Notice);
     }
 
     [Fact]

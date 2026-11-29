@@ -18,7 +18,7 @@ public sealed class CreateMonthlyBillService
     }
 
     public const string MissingMeterReadingMessage =
-        "ยังไม่มีข้อมูลบันทึกมิเตอร์ของรอบบิลนี้ กรุณาบันทึกมิเตอร์น้ำ-ไฟก่อนทำการสร้างบิล";
+        "ยังไม่มีข้อมูลบันทึกมิเตอร์ของรอบบิลนี้ กรุณาบันทึกมิเตอร์น้ำประปา-ไฟฟ้าก่อนทำการสร้างบิล";
 
     private const string NoTenantMessage = "ห้องนี้ไม่มีผู้เช่า จึงออกบิลไม่ได้ กรุณาเพิ่มผู้เช่าให้ห้องนี้ก่อน";
 

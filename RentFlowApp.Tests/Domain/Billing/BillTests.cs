@@ -221,7 +221,7 @@ public class BillTests
         var exception = Assert.Throws<InvalidOperationException>(() =>
             bill.ReviseRoomCharges(Money.Create(3000m), Readings(100m, 120m, 500m, 510m)));
 
-        Assert.Equal("บิลนี้ไม่ได้เก็บอัตราค่าน้ำและค่าไฟไว้ จึงคำนวณค่าน้ำค่าไฟใหม่ไม่ได้", exception.Message);
+        Assert.Equal("บิลนี้ไม่ได้เก็บอัตราค่าน้ำประปาและค่าไฟฟ้าไว้ จึงคำนวณค่าน้ำประปาและค่าไฟฟ้าใหม่ไม่ได้", exception.Message);
         Assert.Equal(2800m, bill.Rent.Amount);
     }
 

@@ -52,7 +52,7 @@ public sealed class MonthlyReportExcelExporterTests : IDisposable
         Assert.Equal(1, billed.Cell(2).GetValue<int>());
         Assert.Equal(XLDataType.Number, billed.Cell(3).DataType);
         Assert.Equal(3410.50m, billed.Cell(3).GetValue<decimal>());
-        Assert.Equal(100.50m, sheet.Row(FindRow(sheet, "ค่าน้ำ")).Cell(3).GetValue<decimal>());
+        Assert.Equal(100.50m, sheet.Row(FindRow(sheet, "ค่าน้ำประปา")).Cell(3).GetValue<decimal>());
         Assert.Equal(0m, sheet.Row(FindRow(sheet, "เงินสด")).Cell(3).GetValue<decimal>());
         Assert.Equal(
             3410.50m,

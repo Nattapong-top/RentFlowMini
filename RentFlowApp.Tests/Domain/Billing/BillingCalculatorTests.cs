@@ -121,7 +121,7 @@ public class BillingCalculatorTests
                 waterRate: 30m,
                 electricityRate: 4m));
 
-        Assert.Contains("มิเตอร์น้ำ", exception.Message);
+        Assert.Contains("มิเตอร์น้ำประปา", exception.Message);
         Assert.Contains("ต้องระบุค่ามิเตอร์", exception.Message);
     }
 

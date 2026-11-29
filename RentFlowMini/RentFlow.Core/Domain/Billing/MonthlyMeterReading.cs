@@ -44,7 +44,7 @@ public sealed class MonthlyMeterReading
         ArgumentNullException.ThrowIfNull(billingPeriod);
 
         var waterReadings = ValidateReadings(
-            "มิเตอร์น้ำ",
+            "มิเตอร์น้ำประปา",
             previousWaterMeter,
             currentWaterMeter);
         var electricityReadings = ValidateReadings(
