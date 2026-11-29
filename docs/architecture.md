@@ -105,4 +105,4 @@ sequenceDiagram
 - เทสต์ของ Domain และ Application ใช้ repository แบบ `InMemory*`
 - เทสต์ของ Infrastructure ใช้ไฟล์ SQLite ชั่วคราว
 - เทสต์ของ UI เปิดหน้าจอจริงในหน้าต่างที่ซ่อนไว้
-- CI (`.github/workflows/dotnet.yml`) build และรันเทสต์บน `windows-latest` ทุก pull request และทุก push เข้า `main`
+- CI (`.github/workflows/dotnet.yml`) บน `windows-latest` ทุก pull request และทุก push เข้า `main` ตรวจรูปแบบโค้ดด้วย `dotnet format`, build แบบ warning เป็น error, ตรวจ package ที่มีช่องโหว่ (ตรวจไม่ได้ก็ไม่ผ่าน) แล้วรันเทสต์ เก็บผลเทสต์และ coverage เป็น artifact และสรุปไว้ในหน้าผลรัน

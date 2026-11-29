@@ -1,4 +1,3 @@
-
 name: RentFlowMini CI
 
 on:
@@ -10,13 +9,34 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   build-and-test:
     runs-on: windows-latest
+    timeout-minutes: 20
 
     steps:
+      # Windows runners default to core.autocrlf=true, which would convert line
+      # endings on checkout. Check files out byte for byte as stored in the repo so
+      # the format check sees the same files as a developer machine.
+      - name: Keep line endings as stored in the repo
+        shell: pwsh
+        run: |
+          git config --global core.autocrlf false
+          if ($LASTEXITCODE -ne 0) { throw "git config core.autocrlf failed with exit code $LASTEXITCODE." }
+          git config --global core.eol lf
+          if ($LASTEXITCODE -ne 0) { throw "git config core.eol failed with exit code $LASTEXITCODE." }
+
+          $autocrlf = git config --global --get core.autocrlf
+          if ($autocrlf -ne "false") { throw "core.autocrlf is '$autocrlf', expected 'false'." }
+
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: Setup .NET
         uses: actions/setup-dotnet@v4
@@ -26,8 +46,157 @@ jobs:
       - name: Restore
         run: dotnet restore
 
+      - name: Verify formatting
+        run: dotnet format RentFlowMini.slnx --verify-no-changes --no-restore
+
+      - name: Check for vulnerable packages
+        shell: pwsh
+        run: |
+          $output = dotnet list RentFlowMini.slnx package --vulnerable --include-transitive --format json
+          if ($LASTEXITCODE -ne 0) {
+            Write-Output $output
+            throw "dotnet list package failed with exit code $LASTEXITCODE."
+          }
+
+          try {
+            $report = ($output -join "`n") | ConvertFrom-Json
+          }
+          catch {
+            Write-Output $output
+            throw "Could not parse the vulnerable package report as JSON."
+          }
+
+          # A problem (for example an unreachable package source) means the check
+          # could not be completed, so it must not pass.
+          $problems = @()
+          foreach ($problem in @($report.problems)) {
+            if ($null -ne $problem) {
+              $problems += "$($problem.project): [$($problem.level)] $($problem.text)"
+            }
+          }
+
+          $findings = @()
+          foreach ($project in @($report.projects)) {
+            foreach ($framework in @($project.frameworks)) {
+              if ($null -eq $framework) { continue }
+              $packages = @($framework.topLevelPackages) + @($framework.transitivePackages)
+              foreach ($package in $packages) {
+                if ($null -eq $package) { continue }
+                foreach ($vulnerability in @($package.vulnerabilities)) {
+                  if ($null -eq $vulnerability) { continue }
+                  $findings += "$($project.path) [$($framework.framework)]: $($package.id) $($package.resolvedVersion) - $($vulnerability.severity) $($vulnerability.advisoryurl)"
+                }
+              }
+            }
+          }
+
+          $problems | ForEach-Object { Write-Output "::error::$_" }
+          $findings | ForEach-Object { Write-Output "::error::$_" }
+
+          if ($problems.Count -gt 0 -or $findings.Count -gt 0) {
+            throw "Vulnerable package check failed: $($findings.Count) vulnerable package finding(s), $($problems.Count) problem(s)."
+          }
+
+          Write-Output "No vulnerable packages found."
+
       - name: Build
-        run: dotnet build --configuration Release --no-restore
+        run: dotnet build --configuration Release --no-restore -warnaserror
 
       - name: Test
-        run: dotnet test --configuration Release --no-build --verbosity normal
+        run: dotnet test --configuration Release --no-build --verbosity normal --logger trx --collect:"XPlat Code Coverage" --results-directory TestResults
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results
+          path: TestResults
+          if-no-files-found: warn
+
+      - name: Write test summary
+        if: always()
+        shell: pwsh
+        run: |
+          $resultsDirectory = "TestResults"
+          $lines = @("## Test results", "")
+
+          $trxFiles = @()
+          if (Test-Path $resultsDirectory) {
+            $trxFiles = @(Get-ChildItem -Path $resultsDirectory -Filter *.trx -Recurse -File)
+          }
+
+          if ($trxFiles.Count -eq 0) {
+            $lines += "No .trx file found."
+          }
+          else {
+            $total = 0; $passed = 0; $failed = 0
+            foreach ($file in $trxFiles) {
+              try {
+                [xml]$trx = Get-Content -LiteralPath $file.FullName -Raw
+                $counters = $trx.TestRun.ResultSummary.Counters
+                $total += [int]$counters.total
+                $passed += [int]$counters.passed
+                $failed += [int]$counters.failed
+              }
+              catch {
+                $lines += "Could not read $($file.Name): $($_.Exception.Message)"
+              }
+            }
+            $lines += "| Passed | Failed | Total |"
+            $lines += "| ---: | ---: | ---: |"
+            $lines += "| $passed | $failed | $total |"
+            $lines += ""
+            $lines += "From $($trxFiles.Count) .trx file(s)."
+          }
+
+          $lines += ""
+          $lines += "## Coverage"
+          $lines += ""
+
+          $coverageFiles = @()
+          if (Test-Path $resultsDirectory) {
+            # The trx logger also copies each coverage attachment into an "In" folder,
+            # so the same report can appear twice. Keep one file per distinct content.
+            $coverageFiles = @(Get-ChildItem -Path $resultsDirectory -Filter coverage.cobertura.xml -Recurse -File |
+              Group-Object { (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash } |
+              ForEach-Object { $_.Group[0] })
+          }
+
+          if ($coverageFiles.Count -eq 0) {
+            $lines += "No coverage.cobertura.xml file found."
+          }
+          else {
+            $linesCovered = 0; $linesValid = 0; $branchesCovered = 0; $branchesValid = 0
+            foreach ($file in $coverageFiles) {
+              try {
+                [xml]$coverage = Get-Content -LiteralPath $file.FullName -Raw
+                $root = $coverage.coverage
+                $linesCovered += [int]$root.'lines-covered'
+                $linesValid += [int]$root.'lines-valid'
+                $branchesCovered += [int]$root.'branches-covered'
+                $branchesValid += [int]$root.'branches-valid'
+              }
+              catch {
+                $lines += "Could not read $($file.FullName): $($_.Exception.Message)"
+              }
+            }
+
+            function Format-Percent([int]$covered, [int]$valid) {
+              if ($valid -eq 0) { return "n/a" }
+              return ("{0:N2}%" -f (100.0 * $covered / $valid))
+            }
+
+            $lines += "| Metric | Covered | Total | Percent |"
+            $lines += "| --- | ---: | ---: | ---: |"
+            $lines += "| Line | $linesCovered | $linesValid | $(Format-Percent $linesCovered $linesValid) |"
+            $lines += "| Branch | $branchesCovered | $branchesValid | $(Format-Percent $branchesCovered $branchesValid) |"
+            $lines += ""
+            $lines += "Combined from $($coverageFiles.Count) distinct coverage.cobertura.xml file(s)."
+          }
+
+          if ($env:GITHUB_STEP_SUMMARY) {
+            $lines | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Encoding utf8 -Append
+          }
+          else {
+            $lines | Write-Output
+          }
