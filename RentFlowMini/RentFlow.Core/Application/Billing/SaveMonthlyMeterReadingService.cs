@@ -114,7 +114,7 @@ public sealed class SaveMonthlyMeterReadingService
                 $"หากต้องการแก้ไข กรุณายกเลิกการรับชำระของรอบ {nextPeriodName} ในแท็บสร้างบิลประจำเดือนก่อน");
         }
 
-        EnsureNotAboveNextPeriod("มิเตอร์น้ำ", reading.CurrentWaterMeter, next.CurrentWaterMeter, next.BillingPeriod);
+        EnsureNotAboveNextPeriod("มิเตอร์น้ำประปา", reading.CurrentWaterMeter, next.CurrentWaterMeter, next.BillingPeriod);
         EnsureNotAboveNextPeriod(
             "มิเตอร์ไฟฟ้า",
             reading.CurrentElectricityMeter,

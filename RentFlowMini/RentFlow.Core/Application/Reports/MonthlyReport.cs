@@ -69,8 +69,8 @@ public sealed record MonthlyReport(
     public IReadOnlyList<MonthlyReportLine> ChargeLines =>
     [
         new("ค่าเช่า", Rent),
-        new("ค่าน้ำ", Water),
-        new("ค่าไฟ", Electricity),
+        new("ค่าน้ำประปา", Water),
+        new("ค่าไฟฟ้า", Electricity),
         new("ค่าจอดรถ", Parking),
         new("Cable TV", CableTv)
     ];

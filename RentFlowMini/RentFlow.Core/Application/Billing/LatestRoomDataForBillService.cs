@@ -47,7 +47,7 @@ public sealed class LatestRoomDataForBillService
         if (bill.Meters is null)
         {
             return new LatestRoomDataForBill(rent, room.IsCableTvExempt, null,
-                "บิลนี้ไม่ได้เก็บอัตราค่าน้ำและค่าไฟไว้ จึงดึงได้เฉพาะค่าเช่าและสถานะยกเว้น Cable TV");
+                "บิลนี้ไม่ได้เก็บอัตราค่าน้ำประปาและค่าไฟฟ้าไว้ จึงดึงได้เฉพาะค่าเช่าและสถานะยกเว้น Cable TV");
         }
 
         var reading = _readings.Get(bill.RoomId, bill.BillingPeriod);

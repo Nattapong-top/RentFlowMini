@@ -29,7 +29,7 @@ public static class BillingCalculator
         decimal cableTvRate = 0m)
     {
         var waterReadings = ValidateMeterReading(
-            "มิเตอร์น้ำ",
+            "มิเตอร์น้ำประปา",
             previousWaterMeter,
             currentWaterMeter);
         var electricityReadings = ValidateMeterReading(

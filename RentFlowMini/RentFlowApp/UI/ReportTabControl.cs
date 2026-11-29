@@ -479,8 +479,8 @@ public class ReportTabControl : BaseTabControl
             BuildBreakdownGroup(
                 "ยอดเรียกเก็บแยกประเภท",
                 ("ค่าเช่า", _rentLabel),
-                ("ค่าน้ำ", _waterLabel),
-                ("ค่าไฟ", _electricityLabel),
+                ("ค่าน้ำประปา", _waterLabel),
+                ("ค่าไฟฟ้า", _electricityLabel),
                 ("ค่าจอดรถ", _parkingLabel),
                 ("Cable TV", _cableTvLabel)),
             0,

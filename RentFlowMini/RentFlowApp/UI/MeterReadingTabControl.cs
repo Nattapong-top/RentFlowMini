@@ -379,8 +379,8 @@ public class MeterReadingTabControl : BaseTabControl
 
         try
         {
-            var prevWater = MeterReadingInput.Parse(_prevWaterTextBox.Text, "มิเตอร์น้ำก่อนหน้า");
-            var currWater = MeterReadingInput.Parse(_currWaterTextBox.Text, "มิเตอร์น้ำปัจจุบัน");
+            var prevWater = MeterReadingInput.Parse(_prevWaterTextBox.Text, "มิเตอร์น้ำประปาก่อนหน้า");
+            var currWater = MeterReadingInput.Parse(_currWaterTextBox.Text, "มิเตอร์น้ำประปาปัจจุบัน");
             var prevElec = MeterReadingInput.Parse(_prevElecTextBox.Text, "มิเตอร์ไฟฟ้าก่อนหน้า");
             var currElec = MeterReadingInput.Parse(_currElecTextBox.Text, "มิเตอร์ไฟฟ้าปัจจุบัน");
 

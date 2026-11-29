@@ -320,7 +320,7 @@ public class BillRevisionTabTests
             Assert.Equal(SummaryTitle, tab.Find<GroupBox>("ResultGroup").Text);
             Assert.Equal("-", tab.Find<Label>("ResultTotalLabel").Text);
             Assert.Equal(
-                "ยังไม่มีข้อมูลบันทึกมิเตอร์ของรอบบิลนี้ กรุณาบันทึกมิเตอร์น้ำ-ไฟก่อนทำการสร้างบิล",
+                "ยังไม่มีข้อมูลบันทึกมิเตอร์ของรอบบิลนี้ กรุณาบันทึกมิเตอร์น้ำประปา-ไฟฟ้าก่อนทำการสร้างบิล",
                 tab.Message.Text);
             Assert.Equal(3210m, tab.StoredBill.Total.Amount);
         });
@@ -337,7 +337,7 @@ public class BillRevisionTabTests
             tab.PullButton.PerformClick();
             Assert.Equal(
                 "ดึงข้อมูลห้องล่าสุดแล้ว ยังไม่ได้บันทึก กรุณาตรวจยอดแล้วกดบันทึกการแก้ไขบิล "
-                + "บิลนี้ไม่ได้เก็บอัตราค่าน้ำและค่าไฟไว้ จึงดึงได้เฉพาะค่าเช่าและสถานะยกเว้น Cable TV",
+                + "บิลนี้ไม่ได้เก็บอัตราค่าน้ำประปาและค่าไฟฟ้าไว้ จึงดึงได้เฉพาะค่าเช่าและสถานะยกเว้น Cable TV",
                 tab.Message.Text);
 
             tab.SaveButton.PerformClick();

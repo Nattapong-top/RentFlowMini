@@ -136,7 +136,7 @@ public sealed class Bill
             if (Meters is null)
             {
                 throw new InvalidOperationException(
-                    "บิลนี้ไม่ได้เก็บอัตราค่าน้ำและค่าไฟไว้ จึงคำนวณค่าน้ำค่าไฟใหม่ไม่ได้");
+                    "บิลนี้ไม่ได้เก็บอัตราค่าน้ำประปาและค่าไฟฟ้าไว้ จึงคำนวณค่าน้ำประปาและค่าไฟฟ้าใหม่ไม่ได้");
             }
 
             var calculation = BillingCalculator.Calculate(

@@ -764,31 +764,31 @@ public class MonthlyBillTabControl : BaseTabControl
         _billGrid.Columns.Add(new DataGridViewTextBoxColumn
         {
             Name = "WaterReading",
-            HeaderText = "มิเตอร์น้ำ (ก่อน->หลัง)",
+            HeaderText = "มิเตอร์น้ำประปา (ก่อน->หลัง)",
             DataPropertyName = "WaterReading",
-            Width = 130,
+            Width = 140,
             DefaultCellStyle = new DataGridViewCellStyle { Alignment = DataGridViewContentAlignment.MiddleCenter }
         });
         _billGrid.Columns.Add(new DataGridViewTextBoxColumn
         {
             Name = "WaterUsed",
-            HeaderText = "ใช้น้ำ",
+            HeaderText = "ใช้น้ำประปา",
             DataPropertyName = "WaterUsed",
-            Width = 65,
+            Width = 110,
             DefaultCellStyle = new DataGridViewCellStyle { Alignment = DataGridViewContentAlignment.MiddleRight }
         });
         _billGrid.Columns.Add(new DataGridViewTextBoxColumn
         {
             Name = "WaterAmount",
-            HeaderText = "ค่าน้ำ",
+            HeaderText = "ค่าน้ำประปา",
             DataPropertyName = "WaterAmount",
-            Width = 80,
+            Width = 110,
             DefaultCellStyle = new DataGridViewCellStyle { Alignment = DataGridViewContentAlignment.MiddleRight }
         });
         _billGrid.Columns.Add(new DataGridViewTextBoxColumn
         {
             Name = "ElecReading",
-            HeaderText = "มิเตอร์ไฟ (ก่อน->หลัง)",
+            HeaderText = "มิเตอร์ไฟฟ้า (ก่อน->หลัง)",
             DataPropertyName = "ElecReading",
             Width = 130,
             DefaultCellStyle = new DataGridViewCellStyle { Alignment = DataGridViewContentAlignment.MiddleCenter }
@@ -796,17 +796,17 @@ public class MonthlyBillTabControl : BaseTabControl
         _billGrid.Columns.Add(new DataGridViewTextBoxColumn
         {
             Name = "ElecUsed",
-            HeaderText = "ใช้ไฟ",
+            HeaderText = "ใช้ไฟฟ้า",
             DataPropertyName = "ElecUsed",
-            Width = 65,
+            Width = 90,
             DefaultCellStyle = new DataGridViewCellStyle { Alignment = DataGridViewContentAlignment.MiddleRight }
         });
         _billGrid.Columns.Add(new DataGridViewTextBoxColumn
         {
             Name = "ElecAmount",
-            HeaderText = "ค่าไฟ",
+            HeaderText = "ค่าไฟฟ้า",
             DataPropertyName = "ElecAmount",
-            Width = 80,
+            Width = 90,
             DefaultCellStyle = new DataGridViewCellStyle { Alignment = DataGridViewContentAlignment.MiddleRight }
         });
         _billGrid.Columns.Add(new DataGridViewTextBoxColumn

@@ -609,7 +609,7 @@ public class MainFormTests
 
             // Assert
             Assert.Equal(System.Drawing.Color.DarkRed, statusLabel.ForeColor);
-            Assert.Contains("ยังไม่มีข้อมูลบันทึกมิเตอร์ของรอบบิลนี้ กรุณาบันทึกมิเตอร์น้ำ-ไฟก่อนทำการสร้างบิล", statusLabel.Text);
+            Assert.Contains("ยังไม่มีข้อมูลบันทึกมิเตอร์ของรอบบิลนี้ กรุณาบันทึกมิเตอร์น้ำประปา-ไฟฟ้าก่อนทำการสร้างบิล", statusLabel.Text);
         });
     }
 
