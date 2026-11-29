@@ -313,7 +313,7 @@ public sealed class SqliteBackupServiceTests : IDisposable
 
     private static MainForm CreateForm(SqliteAppStorage storage, SqliteBackupService? backupService)
     {
-        return new MainForm(
+        return TestMainForm.Create(
             new CreateRoomService(storage.Rooms),
             storage.Rooms,
             new CreateMonthlyBillService(storage.Bills),

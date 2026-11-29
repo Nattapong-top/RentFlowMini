@@ -1,10 +1,11 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
 using Microsoft.Data.Sqlite;
+using RentFlowApp.Application.Settings;
 
 namespace RentFlowApp.Infrastructure.Sqlite;
 
-public sealed class SqliteBackupService
+public sealed class SqliteBackupService : IBackupService
 {
     private const int BackupsToKeep = 30;
     private const string TimestampFormat = "yyyyMMdd-HHmmss";

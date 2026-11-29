@@ -4,6 +4,7 @@ using RentFlowApp.Application.Rooms;
 using RentFlowApp.Application.Settings;
 using RentFlowApp.Application.Tenants;
 using RentFlowApp.Forms;
+using RentFlowApp.Infrastructure.Reports;
 using RentFlowApp.Infrastructure.Settings;
 using RentFlowApp.Infrastructure.Sqlite;
 
@@ -50,15 +51,17 @@ internal static class Program
             BackUpIfNoneToday(storage.Backups);
 
             mainForm = new MainForm(
-                new CreateRoomService(storage.Rooms),
-                storage.Rooms,
-                new CreateMonthlyBillService(storage.Bills, storage.MeterReadings),
-                new CreateTenantService(storage.Tenants),
-                storage.Tenants,
-                storage.MeterReadings,
-                storage.Bills,
+                createRoomService: new CreateRoomService(storage.Rooms),
+                roomRepository: storage.Rooms,
+                tenantRepository: storage.Tenants,
+                monthlyMeterReadingRepository: storage.MeterReadings,
+                billRepository: storage.Bills,
                 billingSettingsRepository: storage.Settings,
                 invoiceSettingsRepository: storage.Settings,
+                exportExcel: YearlyReportExcelExporter.Export,
+                exportMonthlyExcel: MonthlyReportExcelExporter.Export,
+                createMonthlyBillService: new CreateMonthlyBillService(storage.Bills, storage.MeterReadings),
+                createTenantService: new CreateTenantService(storage.Tenants),
                 backupService: storage.Backups,
                 appearanceModeService: appearanceModeService);
         }

@@ -17,7 +17,7 @@ public class RoomTabTests
         {
             var rooms = new InMemoryRoomRepository();
             new CreateRoomService(rooms).Create("101", 3000m, true);
-            using var form = new MainForm(new CreateRoomService(rooms), rooms);
+            using var form = TestMainForm.Create(new CreateRoomService(rooms), rooms);
             HiddenTestWindows.ShowHidden(form);
             SelectTab(form, "RoomTabPage");
 
@@ -45,7 +45,7 @@ public class RoomTabTests
             var createRoom = new CreateRoomService(Rooms);
             createRoom.Create("101", 3000m, false);
             createRoom.Create("102", 3200m, false);
-            _form = new MainForm(createRoom, Rooms);
+            _form = TestMainForm.Create(createRoom, Rooms);
             HiddenTestWindows.ShowHidden(_form);
             SelectTab(_form, "RoomTabPage");
         }

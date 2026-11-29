@@ -1,10 +1,12 @@
 using RentFlowApp.Application.Billing;
+using RentFlowApp.Application.Reports;
 using RentFlowApp.Application.Rooms;
 using RentFlowApp.Application.Tenants;
 using RentFlowApp.Domain.Billing;
 using RentFlowApp.Domain.ValueObjects;
 using RentFlowApp.Forms;
 using RentFlowApp.Infrastructure.Billing;
+using RentFlowApp.Infrastructure.Reports;
 using RentFlowApp.Infrastructure.Rooms;
 using RentFlowApp.Infrastructure.Tenants;
 using static RentFlowApp.Tests.UI.InputTestHelper;
@@ -14,13 +16,60 @@ namespace RentFlowApp.Tests.UI;
 
 public class MainFormTests
 {
+    public static TheoryData<string> RequiredMainFormParameters =>
+    [
+        "createRoomService",
+        "roomRepository",
+        "tenantRepository",
+        "monthlyMeterReadingRepository",
+        "billRepository",
+        "billingSettingsRepository",
+        "invoiceSettingsRepository",
+        "exportExcel",
+        "exportMonthlyExcel",
+    ];
+
+    // เรียก MainForm ตรง ๆ ไม่ผ่าน TestMainForm เพราะ helper เติมค่าแทน null ให้
+    [Theory]
+    [MemberData(nameof(RequiredMainFormParameters))]
+    public void MainForm_WhenRequiredParameterIsNull_ThrowsArgumentNullException(string parameterName)
+    {
+        RunInSta(() =>
+        {
+            var roomRepo = new InMemoryRoomRepository();
+            T Arg<T>(string name, T value) where T : class => name == parameterName ? null! : value;
+
+            MainForm? form = null;
+            try
+            {
+                var exception = Assert.Throws<ArgumentNullException>(() => form = new MainForm(
+                    Arg("createRoomService", new CreateRoomService(roomRepo)),
+                    Arg("roomRepository", roomRepo),
+                    Arg("tenantRepository", new InMemoryTenantRepository()),
+                    Arg("monthlyMeterReadingRepository", new InMemoryMonthlyMeterReadingRepository()),
+                    Arg("billRepository", new InMemoryBillRepository()),
+                    Arg("billingSettingsRepository", new InMemoryBillingSettingsRepository()),
+                    Arg("invoiceSettingsRepository", new InMemoryInvoiceSettingsRepository()),
+                    Arg<Action<YearlyReport, string>>("exportExcel", YearlyReportExcelExporter.Export),
+                    Arg<Action<MonthlyReport, string>>("exportMonthlyExcel", MonthlyReportExcelExporter.Export)));
+
+                Assert.Equal(parameterName, exception.ParamName);
+            }
+            finally
+            {
+                // ถ้าสร้างฟอร์มได้ (เทสต์ล้ม) ต้องปิดไม่ให้รั่ว
+                form?.Dispose();
+            }
+        });
+    }
+
     [Fact]
     public void MainForm_UsesAppIcon()
     {
         RunInSta(() =>
         {
             var roomRepo = new InMemoryRoomRepository();
-            using var form = new MainForm(
+            using var form = TestMainForm.Create(
                 new CreateRoomService(roomRepo), roomRepo, new CreateMonthlyBillService(new InMemoryBillRepository()));
             using var appIcon = AppIcon.Load();
 
@@ -45,7 +94,7 @@ public class MainFormTests
             var createBillService = new CreateMonthlyBillService(billRepo);
 
             // Act
-            using var form = new MainForm(createRoomService, roomRepo, createBillService);
+            using var form = TestMainForm.Create(createRoomService, roomRepo, createBillService);
 
             // Assert
             var tabControl = form.Controls.OfType<TabControl>().FirstOrDefault();
@@ -86,7 +135,7 @@ public class MainFormTests
             var roomRepo = new InMemoryRoomRepository();
             var createRoomService = new CreateRoomService(roomRepo);
 
-            using var form = new MainForm(createRoomService, roomRepo);
+            using var form = TestMainForm.Create(createRoomService, roomRepo);
             var roomTab = form.Controls.OfType<TabControl>().First().TabPages["RoomTabPage"]!;
 
             var rentBox = roomTab.Controls
@@ -111,7 +160,7 @@ public class MainFormTests
             createRoomService.Create("201", 2800, false);
             createRoomService.Create("101", 2500, true);
 
-            using var form = new MainForm(createRoomService, roomRepo);
+            using var form = TestMainForm.Create(createRoomService, roomRepo);
             var tabControl = form.Controls.OfType<TabControl>().First();
             var roomTab = tabControl.TabPages["RoomTabPage"]!;
             var grid = (DataGridView)roomTab.Controls.Find("RoomGrid", true).First();
@@ -143,7 +192,7 @@ public class MainFormTests
             var room = createRoomService.Create("101", 2500, false);
             createTenantService.Create("สมชาย", "ใจดี", null, room.Id);
 
-            using var form = new MainForm(
+            using var form = TestMainForm.Create(
                 createRoomService,
                 roomRepo,
                 tenantRepository: tenantRepo);
@@ -163,7 +212,7 @@ public class MainFormTests
             var roomRepo = new InMemoryRoomRepository();
             var createRoomService = new CreateRoomService(roomRepo);
 
-            using var form = new MainForm(createRoomService, roomRepo);
+            using var form = TestMainForm.Create(createRoomService, roomRepo);
             HiddenTestWindows.ShowHidden(form);
             var roomTab = SelectTab(form, "RoomTabPage");
 
@@ -197,7 +246,7 @@ public class MainFormTests
             var createRoomService = new CreateRoomService(roomRepo);
             var room = createRoomService.Create("101", 5000, true);
 
-            using var form = new MainForm(createRoomService, roomRepo);
+            using var form = TestMainForm.Create(createRoomService, roomRepo);
             HiddenTestWindows.ShowHidden(form);
             var roomTab = SelectTab(form, "RoomTabPage");
             var grid = (DataGridView)roomTab.Controls
@@ -227,7 +276,7 @@ public class MainFormTests
             var createRoomService = new CreateRoomService(roomRepo);
             var room = createRoomService.Create("101", 5000, true);
 
-            using var form = new MainForm(createRoomService, roomRepo);
+            using var form = TestMainForm.Create(createRoomService, roomRepo);
             HiddenTestWindows.ShowHidden(form);
             var roomTab = SelectTab(form, "RoomTabPage");
             var grid = (DataGridView)roomTab.Controls.Find("RoomGrid", true).First();
@@ -265,7 +314,7 @@ public class MainFormTests
             var createBillService = new CreateMonthlyBillService(billRepo);
 
             // Act
-            using var form = new MainForm(createRoomService, roomRepo, createBillService);
+            using var form = TestMainForm.Create(createRoomService, roomRepo, createBillService);
 
             // Assert
             var tabControl = form.Controls.OfType<TabControl>().FirstOrDefault();
@@ -316,7 +365,7 @@ public class MainFormTests
             var tenantRepo = TenantsLivingIn(room1.Id, room2.Id);
 
             // Act
-            using var form = new MainForm(createRoomService, roomRepo, createBillService, tenantRepository: tenantRepo);
+            using var form = TestMainForm.Create(createRoomService, roomRepo, createBillService, tenantRepository: tenantRepo);
             var billingTab = form.Controls.OfType<TabControl>().First().TabPages["BillingTabPage"]!;
             var comboBox = billingTab.Controls.Find("BillRoomComboBox", true).First() as ComboBox;
             Assert.NotNull(comboBox);
@@ -342,7 +391,7 @@ public class MainFormTests
             var room = createRoomService.Create("101");
             var tenantRepo = TenantsLivingIn(room.Id);
 
-            using var form = new MainForm(
+            using var form = TestMainForm.Create(
                 createRoomService, roomRepo, createBillService, tenantRepository: tenantRepo, billRepository: billRepo);
             HiddenTestWindows.ShowHidden(form);
             var tabControl = form.Controls.OfType<TabControl>().First();
@@ -396,7 +445,7 @@ public class MainFormTests
             var room = createRoomService.Create("101");
             var tenantRepo = TenantsLivingIn(room.Id);
 
-            using var form = new MainForm(createRoomService, roomRepo, createBillService, tenantRepository: tenantRepo);
+            using var form = TestMainForm.Create(createRoomService, roomRepo, createBillService, tenantRepository: tenantRepo);
             HiddenTestWindows.ShowHidden(form);
             var tabControl = form.Controls.OfType<TabControl>().First();
             var billingTab = tabControl.TabPages["BillingTabPage"]!;
@@ -449,7 +498,7 @@ public class MainFormTests
             createTenantService.Create("สมชาย", "ใจดี", null, room1.Id);
 
             // Act
-            using var form = new MainForm(createRoomService, roomRepo, createBillService, createTenantService, tenantRepo);
+            using var form = TestMainForm.Create(createRoomService, roomRepo, createBillService, createTenantService, tenantRepo);
             HiddenTestWindows.ShowHidden(form);
             var tabControl = form.Controls.OfType<TabControl>().First();
             var tenantTab = tabControl.TabPages["TenantTabPage"]!;
@@ -479,7 +528,7 @@ public class MainFormTests
 
             createRoomService.Create("101");
 
-            using var form = new MainForm(createRoomService, roomRepo, createBillService, createTenantService, tenantRepo);
+            using var form = TestMainForm.Create(createRoomService, roomRepo, createBillService, createTenantService, tenantRepo);
             HiddenTestWindows.ShowHidden(form);
             var tabControl = form.Controls.OfType<TabControl>().First();
             var tenantTab = tabControl.TabPages["TenantTabPage"]!;
@@ -525,7 +574,7 @@ public class MainFormTests
             var createBillService = new CreateMonthlyBillService(billRepo);
             var createTenantService = new CreateTenantService(tenantRepo);
 
-            using var form = new MainForm(createRoomService, roomRepo, createBillService, createTenantService, tenantRepo);
+            using var form = TestMainForm.Create(createRoomService, roomRepo, createBillService, createTenantService, tenantRepo);
             HiddenTestWindows.ShowHidden(form);
             var tabControl = form.Controls.OfType<TabControl>().First();
             var tenantTab = tabControl.TabPages["TenantTabPage"]!;
@@ -561,7 +610,7 @@ public class MainFormTests
             var createBillService = new CreateMonthlyBillService(billRepo);
             var createTenantService = new CreateTenantService(tenantRepo);
 
-            using var form = new MainForm(createRoomService, roomRepo, createBillService, createTenantService, tenantRepo);
+            using var form = TestMainForm.Create(createRoomService, roomRepo, createBillService, createTenantService, tenantRepo);
             HiddenTestWindows.ShowHidden(form);
             var tabControl = form.Controls.OfType<TabControl>().First();
             var tenantTab = tabControl.TabPages["TenantTabPage"]!;
@@ -599,7 +648,7 @@ public class MainFormTests
             var createRoomService = new CreateRoomService(roomRepo);
             var room = createRoomService.Create("101");
 
-            using var form = new MainForm(createRoomService, roomRepo, null, null, TenantsLivingIn(room.Id), meterRepo, null);
+            using var form = TestMainForm.Create(createRoomService, roomRepo, null, null, TenantsLivingIn(room.Id), meterRepo, null);
             HiddenTestWindows.ShowHidden(form);
             var tabControl = form.Controls.OfType<TabControl>().First();
             var billingTab = tabControl.TabPages["BillingTabPage"]!;
@@ -634,7 +683,7 @@ public class MainFormTests
                 MeterReading.Create(560m));
             meterRepo.Add(reading);
 
-            using var form = new MainForm(createRoomService, roomRepo, null, null, TenantsLivingIn(room.Id), meterRepo, null);
+            using var form = TestMainForm.Create(createRoomService, roomRepo, null, null, TenantsLivingIn(room.Id), meterRepo, null);
             HiddenTestWindows.ShowHidden(form);
             var tabControl = form.Controls.OfType<TabControl>().First();
             var billingTab = tabControl.TabPages["BillingTabPage"]!;
@@ -674,7 +723,7 @@ public class MainFormTests
             var room1 = createRoomService.Create("101");
             var room2 = createRoomService.Create("102");
 
-            using var form = new MainForm(createRoomService, roomRepo, createBillService, null, TenantsLivingIn(room1.Id, room2.Id), meterRepo, billRepo);
+            using var form = TestMainForm.Create(createRoomService, roomRepo, createBillService, null, TenantsLivingIn(room1.Id, room2.Id), meterRepo, billRepo);
             HiddenTestWindows.ShowHidden(form);
             var tabControl = form.Controls.OfType<TabControl>().First();
             var billingTab = tabControl.TabPages["BillingTabPage"]!;
@@ -757,7 +806,7 @@ public class MainFormTests
             var leavingTenant = TestTenants.MoveInto(tenantRepo, leftRoom.Id);
             new MoveOutTenantService(tenantRepo).MoveOut(leavingTenant.Id, DateOnly.FromDateTime(DateTime.Now));
 
-            using var form = new MainForm(
+            using var form = TestMainForm.Create(
                 createRoomService,
                 roomRepo,
                 new CreateMonthlyBillService(new InMemoryBillRepository()),
@@ -788,7 +837,7 @@ public class MainFormTests
                 Tenant: BillTenantSnapshot.From(tenant)));
             new MoveOutTenantService(tenantRepo).MoveOut(tenant.Id, DateOnly.FromDateTime(DateTime.Now));
 
-            using var form = new MainForm(
+            using var form = TestMainForm.Create(
                 createRoomService, roomRepo, createBillService, null, tenantRepo, billRepository: billRepo,
                 confirmBillRevision: _ => true);
             HiddenTestWindows.ShowHidden(form);
@@ -825,7 +874,7 @@ public class MainFormTests
             AddMeterReading(meterRepo, room.Id, october);
             AddMeterReading(meterRepo, room.Id, november);
 
-            using var form = new MainForm(
+            using var form = TestMainForm.Create(
                 createRoomService,
                 roomRepo,
                 new CreateMonthlyBillService(billRepo),
@@ -879,7 +928,7 @@ public class MainFormTests
             var room = createRoomService.Create("101", 3000m, true);
             AddMeterReading(meterRepo, room.Id, period);
 
-            using var form = new MainForm(
+            using var form = TestMainForm.Create(
                 createRoomService, roomRepo, createBillService, null, TenantsLivingIn(room.Id), meterRepo, billRepo,
                 confirmBillRevision: _ => true);
             HiddenTestWindows.ShowHidden(form);
@@ -936,7 +985,7 @@ public class MainFormTests
             var room = createRoomService.Create("101", 3000m, true);
             AddMeterReading(meterRepo, room.Id, period);
 
-            using var form = new MainForm(createRoomService, roomRepo, createBillService, null, TenantsLivingIn(room.Id), meterRepo, billRepo);
+            using var form = TestMainForm.Create(createRoomService, roomRepo, createBillService, null, TenantsLivingIn(room.Id), meterRepo, billRepo);
             HiddenTestWindows.ShowHidden(form);
             var tabControl = form.Controls.OfType<TabControl>().First();
             var billingTab = tabControl.TabPages["BillingTabPage"]!;
@@ -993,7 +1042,7 @@ public class MainFormTests
             AddMeterReading(meterRepo, room1.Id, period);
             AddMeterReading(meterRepo, room2.Id, period);
 
-            using var form = new MainForm(createRoomService, roomRepo, createBillService, null, TenantsLivingIn(room1.Id, room2.Id), meterRepo, billRepo);
+            using var form = TestMainForm.Create(createRoomService, roomRepo, createBillService, null, TenantsLivingIn(room1.Id, room2.Id), meterRepo, billRepo);
             HiddenTestWindows.ShowHidden(form);
             var tabControl = form.Controls.OfType<TabControl>().First();
             var billingTab = tabControl.TabPages["BillingTabPage"]!;
@@ -1044,7 +1093,7 @@ public class MainFormTests
             AddMeterReading(meterRepo, room1.Id, period);
             AddMeterReading(meterRepo, room2.Id, period);
 
-            using var form = new MainForm(createRoomService, roomRepo, createBillService, null, TenantsLivingIn(room1.Id, room2.Id), meterRepo, billRepo);
+            using var form = TestMainForm.Create(createRoomService, roomRepo, createBillService, null, TenantsLivingIn(room1.Id, room2.Id), meterRepo, billRepo);
             HiddenTestWindows.ShowHidden(form);
             var tabControl = form.Controls.OfType<TabControl>().First();
             var billingTab = tabControl.TabPages["BillingTabPage"]!;
@@ -1097,7 +1146,7 @@ public class MainFormTests
             bill.RecordPayment(DateOnly.FromDateTime(DateTime.Today), PaymentMethod.Cash);
             billRepo.Add(bill);
 
-            using var form = new MainForm(
+            using var form = TestMainForm.Create(
                 createRoomService, roomRepo, monthlyMeterReadingRepository: meterRepo, billRepository: billRepo);
             HiddenTestWindows.ShowHidden(form);
             var tabControl = form.Controls.OfType<TabControl>().First();

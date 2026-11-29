@@ -6,6 +6,7 @@ using RentFlowApp.Application.Rooms;
 using RentFlowApp.Domain.ValueObjects;
 using RentFlowApp.Forms;
 using RentFlowApp.Infrastructure.Billing;
+using RentFlowApp.Infrastructure.Reports;
 using RentFlowApp.Infrastructure.Rooms;
 using RentFlowApp.Infrastructure.Tenants;
 using static RentFlowApp.Tests.UI.InputTestHelper;
@@ -25,12 +26,31 @@ public class MonthlyReportExportTests
         private readonly InMemoryRoomRepository _rooms = new();
         private readonly InMemoryBillRepository _bills = new();
 
-        public ReportTab()
+        // recordExcelExports: บันทึกการเรียกตัวส่งออก Excel แทนการเขียนไฟล์จริง
+        public ReportTab(bool recordExcelExports = false)
         {
+            Action<YearlyReport, string> exportExcel = YearlyReportExcelExporter.Export;
+            Action<MonthlyReport, string> exportMonthlyExcel = MonthlyReportExcelExporter.Export;
+            if (recordExcelExports)
+            {
+                exportExcel = (report, path) =>
+                {
+                    YearlyExcelReport = report;
+                    YearlyExcelPath = path;
+                };
+                exportMonthlyExcel = (report, path) =>
+                {
+                    MonthlyExcelReport = report;
+                    MonthlyExcelPath = path;
+                };
+            }
+
             _tab = new ReportTabControl(
                 _rooms,
                 new InMemoryTenantRepository(),
                 _bills,
+                exportExcel,
+                exportMonthlyExcel,
                 () => CurrentPeriod.GetPaymentDueDate(),
                 (suggestedFileName, _) =>
                 {
@@ -57,6 +77,14 @@ public class MonthlyReportExportTests
         public MonthlyReport? MonthlyPdfReport { get; private set; }
 
         public string? MonthlyPdfPath { get; private set; }
+
+        public YearlyReport? YearlyExcelReport { get; private set; }
+
+        public string? YearlyExcelPath { get; private set; }
+
+        public MonthlyReport? MonthlyExcelReport { get; private set; }
+
+        public string? MonthlyExcelPath { get; private set; }
 
         public Label Message => Find<Label>("ReportMonthlyMessageLabel");
 
@@ -112,6 +140,41 @@ public class MonthlyReportExportTests
             {
                 File.Delete(filePath);
             }
+        });
+    }
+
+    [Fact]
+    public void ExportExcel_InMonthlyView_PassesSelectedPeriodToMonthlyExcelExporter()
+    {
+        RunInSta(() =>
+        {
+            using var tab = new ReportTab(recordExcelExports: true) { SavePath = "รายงาน.xlsx" };
+            tab.AddBill(CurrentPeriod, 1000m);
+
+            tab.Click("ExportExcelButton");
+
+            Assert.Equal("รายงาน.xlsx", tab.MonthlyExcelPath);
+            Assert.Equal(CurrentPeriod, tab.MonthlyExcelReport!.Period);
+            Assert.Null(tab.YearlyExcelReport);
+            Assert.Null(tab.YearlyExcelPath);
+        });
+    }
+
+    [Fact]
+    public void ExportExcel_InYearlyView_PassesSelectedYearToYearlyExcelExporter()
+    {
+        RunInSta(() =>
+        {
+            using var tab = new ReportTab(recordExcelExports: true) { SavePath = "รายงาน.xlsx" };
+            tab.AddBill(CurrentPeriod, 1000m);
+            tab.Find<RadioButton>("ReportYearlyRadioButton").Checked = true;
+
+            tab.Click("ExportExcelButton");
+
+            Assert.Equal("รายงาน.xlsx", tab.YearlyExcelPath);
+            Assert.Equal(CurrentPeriod.Year, tab.YearlyExcelReport!.Year);
+            Assert.Null(tab.MonthlyExcelReport);
+            Assert.Null(tab.MonthlyExcelPath);
         });
     }
 

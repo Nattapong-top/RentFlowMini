@@ -4,7 +4,6 @@ using RentFlowApp.Application.Billing;
 using RentFlowApp.Application.Reports;
 using RentFlowApp.Application.Rooms;
 using RentFlowApp.Application.Tenants;
-using RentFlowApp.Infrastructure.Reports;
 
 namespace RentFlowApp.Forms;
 
@@ -13,6 +12,8 @@ public class ReportTabControl : BaseTabControl
     private readonly IRoomRepository _roomRepository;
     private readonly ITenantRepository _tenantRepository;
     private readonly IBillRepository _billRepository;
+    private readonly Action<YearlyReport, string> _exportExcel;
+    private readonly Action<MonthlyReport, string> _exportMonthlyExcel;
     private readonly Func<DateOnly> _today;
     private readonly Func<string, string, string?> _chooseSavePath;
     private readonly Action<YearlyReport, string> _exportPdf;
@@ -62,6 +63,8 @@ public class ReportTabControl : BaseTabControl
         IRoomRepository roomRepository,
         ITenantRepository tenantRepository,
         IBillRepository billRepository,
+        Action<YearlyReport, string> exportExcel,
+        Action<MonthlyReport, string> exportMonthlyExcel,
         Func<DateOnly>? today = null,
         Func<string, string, string?>? chooseSavePath = null,
         Action<YearlyReport, string>? exportPdf = null,
@@ -70,10 +73,14 @@ public class ReportTabControl : BaseTabControl
         ArgumentNullException.ThrowIfNull(roomRepository);
         ArgumentNullException.ThrowIfNull(tenantRepository);
         ArgumentNullException.ThrowIfNull(billRepository);
+        ArgumentNullException.ThrowIfNull(exportExcel);
+        ArgumentNullException.ThrowIfNull(exportMonthlyExcel);
 
         _roomRepository = roomRepository;
         _tenantRepository = tenantRepository;
         _billRepository = billRepository;
+        _exportExcel = exportExcel;
+        _exportMonthlyExcel = exportMonthlyExcel;
         _today = today ?? (() => DateOnly.FromDateTime(DateTime.Now));
         _chooseSavePath = chooseSavePath ?? ShowSaveDialog;
         _exportPdf = exportPdf ?? YearlyReportPrintDocument.ExportPdf;
@@ -173,8 +180,8 @@ public class ReportTabControl : BaseTabControl
         _exportExcelButton.Click += (s, e) => ExportSelectedView(
             "xlsx",
             "ไฟล์ Excel (*.xlsx)|*.xlsx",
-            YearlyReportExcelExporter.Export,
-            MonthlyReportExcelExporter.Export);
+            _exportExcel,
+            _exportMonthlyExcel);
 
         _exportPdfButton.Name = "ExportPdfButton";
         _exportPdfButton.Text = "PDF";

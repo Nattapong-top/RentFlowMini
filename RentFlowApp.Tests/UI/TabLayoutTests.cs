@@ -123,7 +123,7 @@ public class TabLayoutTests
         out TabPage page,
         InMemoryBillRepository? bills = null)
     {
-        var form = new MainForm(new CreateRoomService(rooms), rooms, billRepository: bills);
+        var form = TestMainForm.Create(new CreateRoomService(rooms), rooms, billRepository: bills);
         HiddenTestWindows.ShowHidden(form);
         // ฟอร์มเปิดแบบขยายเต็มจอ จึงต้องคืนสถานะก่อนกำหนดขนาด
         form.WindowState = FormWindowState.Normal;

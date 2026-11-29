@@ -1,10 +1,8 @@
 using RentFlowApp.Application.Billing;
+using RentFlowApp.Application.Reports;
 using RentFlowApp.Application.Rooms;
 using RentFlowApp.Application.Settings;
 using RentFlowApp.Application.Tenants;
-using RentFlowApp.Infrastructure.Billing;
-using RentFlowApp.Infrastructure.Sqlite;
-using RentFlowApp.Infrastructure.Tenants;
 
 namespace RentFlowApp.Forms;
 
@@ -20,66 +18,75 @@ public class MainForm : Form
     public MainForm(
         CreateRoomService createRoomService,
         IRoomEditor roomRepository,
+        ITenantRepository tenantRepository,
+        IMonthlyMeterReadingRepository monthlyMeterReadingRepository,
+        IBillRepository billRepository,
+        IBillingSettingsRepository billingSettingsRepository,
+        IInvoiceSettingsRepository invoiceSettingsRepository,
+        Action<YearlyReport, string> exportExcel,
+        Action<MonthlyReport, string> exportMonthlyExcel,
         CreateMonthlyBillService? createMonthlyBillService = null,
         CreateTenantService? createTenantService = null,
-        ITenantRepository? tenantRepository = null,
-        IMonthlyMeterReadingRepository? monthlyMeterReadingRepository = null,
-        IBillRepository? billRepository = null,
-        IBillingSettingsRepository? billingSettingsRepository = null,
         UpdateBillingSettingsService? updateBillingSettingsService = null,
-        IInvoiceSettingsRepository? invoiceSettingsRepository = null,
-        SqliteBackupService? backupService = null,
+        IBackupService? backupService = null,
         Func<string, bool>? confirmBillRevision = null,
         AppearanceModeService? appearanceModeService = null)
     {
         ArgumentNullException.ThrowIfNull(createRoomService);
         ArgumentNullException.ThrowIfNull(roomRepository);
+        ArgumentNullException.ThrowIfNull(tenantRepository);
+        ArgumentNullException.ThrowIfNull(monthlyMeterReadingRepository);
+        ArgumentNullException.ThrowIfNull(billRepository);
+        ArgumentNullException.ThrowIfNull(billingSettingsRepository);
+        ArgumentNullException.ThrowIfNull(invoiceSettingsRepository);
+        ArgumentNullException.ThrowIfNull(exportExcel);
+        ArgumentNullException.ThrowIfNull(exportMonthlyExcel);
 
-        var monthlyMeterReadingRepo = monthlyMeterReadingRepository ?? new InMemoryMonthlyMeterReadingRepository();
-        var tenantRepo = tenantRepository ?? new InMemoryTenantRepository();
-        var billRepo = billRepository ?? new InMemoryBillRepository();
-        var createTenantSvc = createTenantService ?? new CreateTenantService(tenantRepo);
-        var billingSettingsRepo = billingSettingsRepository ?? new InMemoryBillingSettingsRepository();
-        var updateBillingSettingsSvc = updateBillingSettingsService ?? new UpdateBillingSettingsService(billingSettingsRepo);
-        var saveMonthlyMeterReadingSvc = new SaveMonthlyMeterReadingService(monthlyMeterReadingRepo, billRepo);
-        var invoiceSettingsRepo = invoiceSettingsRepository ?? new InMemoryInvoiceSettingsRepository();
+        var createTenantSvc = createTenantService ?? new CreateTenantService(tenantRepository);
+        var updateBillingSettingsSvc = updateBillingSettingsService ?? new UpdateBillingSettingsService(billingSettingsRepository);
+        var saveMonthlyMeterReadingSvc = new SaveMonthlyMeterReadingService(monthlyMeterReadingRepository, billRepository);
 
         _roomTabControl = new RoomTabControl(
             createRoomService,
             roomRepository,
-            tenantRepo);
+            tenantRepository);
         _roomTabControl.RoomsChanged += RoomTabControl_RoomsChanged;
 
         _billingSettingsTabControl = new BillingSettingsTabControl(
-            billingSettingsRepo,
+            billingSettingsRepository,
             updateBillingSettingsSvc,
-            invoiceSettingsRepo,
+            invoiceSettingsRepository,
             backupService,
             appearanceModeService);
 
         _meterReadingTabControl = new MeterReadingTabControl(
             roomRepository,
-            monthlyMeterReadingRepo,
+            monthlyMeterReadingRepository,
             saveMonthlyMeterReadingSvc);
 
         _monthlyBillTabControl = new MonthlyBillTabControl(
             createMonthlyBillService,
             roomRepository,
-            monthlyMeterReadingRepository: monthlyMeterReadingRepo,
-            billRepository: billRepo,
-            tenantRepository: tenantRepo,
-            billingSettingsRepository: billingSettingsRepo,
-            invoiceSettingsRepository: invoiceSettingsRepo,
+            monthlyMeterReadingRepository: monthlyMeterReadingRepository,
+            billRepository: billRepository,
+            tenantRepository: tenantRepository,
+            billingSettingsRepository: billingSettingsRepository,
+            invoiceSettingsRepository: invoiceSettingsRepository,
             confirmBillRevision: confirmBillRevision);
 
         _tenantTabControl = new TenantTabControl(
-            tenantRepo,
+            tenantRepository,
             roomRepository,
             createTenantSvc,
-            billRepo);
+            billRepository);
         _tenantTabControl.TenantsChanged += (s, e) => _roomTabControl.RefreshRoomList();
 
-        _reportTabControl = new ReportTabControl(roomRepository, tenantRepo, billRepo);
+        _reportTabControl = new ReportTabControl(
+            roomRepository,
+            tenantRepository,
+            billRepository,
+            exportExcel,
+            exportMonthlyExcel);
 
         InitializeForm();
 

@@ -154,7 +154,7 @@ public class MonthlyInvoicePrintingTests
         {
             var roomRepo = new InMemoryRoomRepository();
             var settingsRepo = new InMemoryInvoiceSettingsRepository();
-            using var form = new MainForm(
+            using var form = TestMainForm.Create(
                 new CreateRoomService(roomRepo),
                 roomRepo,
                 invoiceSettingsRepository: settingsRepo);

@@ -6,6 +6,7 @@ using RentFlowApp.Domain.Billing;
 using RentFlowApp.Domain.ValueObjects;
 using RentFlowApp.Forms;
 using RentFlowApp.Infrastructure.Billing;
+using RentFlowApp.Infrastructure.Reports;
 using RentFlowApp.Infrastructure.Rooms;
 using RentFlowApp.Infrastructure.Tenants;
 using static RentFlowApp.Tests.UI.InputTestHelper;
@@ -32,6 +33,8 @@ public class ReportTabTests
                 _rooms,
                 _tenants,
                 _bills,
+                YearlyReportExcelExporter.Export,
+                MonthlyReportExcelExporter.Export,
                 () => Today,
                 (suggestedFileName, _) =>
                 {
@@ -417,7 +420,7 @@ public class ReportTabTests
         {
             var rooms = new InMemoryRoomRepository();
             var bills = new InMemoryBillRepository();
-            using var form = new MainForm(new CreateRoomService(rooms), rooms, billRepository: bills);
+            using var form = TestMainForm.Create(new CreateRoomService(rooms), rooms, billRepository: bills);
             HiddenTestWindows.ShowHidden(form);
             var tabControl = form.Controls.OfType<TabControl>().First();
             var reportPage = tabControl.TabPages["ReportTabPage"]!;
