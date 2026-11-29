@@ -1,7 +1,7 @@
 # สถาปัตยกรรมของโค้ด
 
 **สถานะ:** ใช้งานอยู่
-**อัปเดตล่าสุด:** 2026-11-28
+**อัปเดตล่าสุด:** 2026-11-29
 **ผู้อ่าน:** เจ้าของโปรเจ็กต์และ AI ที่ช่วยพัฒนา
 
 เอกสารนี้บอกว่าโค้ดแบ่งเป็นส่วนใด แต่ละส่วนอ้างถึงกันอย่างไร และข้อมูลเก็บที่ไหน การทำงานจากมุมของผู้ใช้อยู่ใน [overview.md](overview.md)
@@ -36,7 +36,6 @@ flowchart TD
     Program --> Infra
     UI --> Application
     UI --> Domain
-    UI -. "บางแท็บ" .-> Infra
     Application --> Domain
     Infra -- "implement I*Repository" --> Application
     Infra --> Domain
@@ -50,10 +49,11 @@ flowchart TD
 | Infrastructure | `RentFlow.Core/Infrastructure` | implement repository ด้วย SQLite (`Sqlite*`) และในหน่วยความจำสำหรับเทสต์ (`InMemory*`) อ่านเขียนไฟล์ JSON ส่งออก Excel และสำรองข้อมูล | ใส่กติกาธุรกิจ |
 | UI | `RentFlowApp/UI` | รับค่าจากผู้ใช้ เรียก service และแสดงผล รวมถึงงานพิมพ์ (`*PrintDocument`) | เพิ่ม logic ใหม่ลงในหน้าจอ (ADR-004) |
 
+หน้าจอไม่อ้างถึง Infrastructure เลย สิ่งที่มาจาก Infrastructure เช่น repository การสำรองข้อมูล (`IBackupService`) และตัวส่งออก Excel ส่งเข้ามาจาก `Program.cs` เทสต์ `UiLayerBoundaryTests` จะล้มถ้าไฟล์ใน `RentFlowApp/UI` อ้าง `RentFlowApp.Infrastructure`
+
 ข้อยกเว้นที่ยังมีอยู่ตอนนี้:
 
 - บางแท็บสร้าง service เองจาก repository ที่ได้รับมา แทนการรับ service จาก `Program.cs`
-- `MainForm`, `BillingSettingsTabControl` และ `ReportTabControl` อ้างถึง Infrastructure โดยตรง เช่น `SqliteBackupService` และตัวส่งออก Excel
 
 ## ลำดับการออกบิลหนึ่งใบ
 
