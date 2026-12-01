@@ -42,7 +42,7 @@ public sealed class SqliteRoomRepository : IRoomEditor
         catch (SqliteException ex) when (ex.SqliteExtendedErrorCode is SqliteUniqueViolation or SqlitePrimaryKeyViolation)
         {
             throw new InvalidOperationException(
-                $"หมายเลขห้อง {room.RoomNumber.Value} มีอยู่แล้ว กรุณาระบุหมายเลขอื่น",
+                RoomNumber.DuplicateMessage(room.RoomNumber.Value),
                 ex);
         }
     }
@@ -96,14 +96,31 @@ public sealed class SqliteRoomRepository : IRoomEditor
 
         using var connection = _database.OpenConnection();
         using var command = connection.CreateCommand();
-        // แก้เฉพาะค่าเช่าและสถานะยกเว้น Cable TV เพราะ Room เปลี่ยนได้แค่สองค่านี้
-        command.CommandText =
-            "UPDATE Rooms SET MonthlyRent = $monthlyRent, IsCableTvExempt = $isCableTvExempt WHERE Id = $id;";
+        // ไม่แก้ Id เพราะผู้เช่า มิเตอร์ และบิลอ้างห้องด้วย Rooms.Id การเปลี่ยนหมายเลขห้องจึงไม่ทำให้ข้อมูลเหล่านั้นหลุดจากห้อง
+        command.CommandText = """
+            UPDATE Rooms
+            SET RoomNumber = $roomNumber, MonthlyRent = $monthlyRent, IsCableTvExempt = $isCableTvExempt
+            WHERE Id = $id;
+            """;
+        command.Parameters.AddWithValue("$roomNumber", room.RoomNumber.Value);
         command.Parameters.AddWithValue("$monthlyRent", room.MonthlyRent.Amount.ToString(CultureInfo.InvariantCulture));
         command.Parameters.AddWithValue("$isCableTvExempt", room.IsCableTvExempt ? 1 : 0);
         command.Parameters.AddWithValue("$id", room.Id.Value.ToString());
 
-        if (command.ExecuteNonQuery() == 0)
+        int updatedRows;
+        try
+        {
+            updatedRows = command.ExecuteNonQuery();
+        }
+        // จับเฉพาะหมายเลขห้องซ้ำ ไม่รวม primary key เพราะคำสั่งนี้ไม่แก้ Id
+        catch (SqliteException ex) when (ex.SqliteExtendedErrorCode == SqliteUniqueViolation)
+        {
+            throw new InvalidOperationException(
+                RoomNumber.DuplicateMessage(room.RoomNumber.Value),
+                ex);
+        }
+
+        if (updatedRows == 0)
         {
             throw new InvalidOperationException("ไม่พบห้องพักที่ต้องการแก้ไข");
         }

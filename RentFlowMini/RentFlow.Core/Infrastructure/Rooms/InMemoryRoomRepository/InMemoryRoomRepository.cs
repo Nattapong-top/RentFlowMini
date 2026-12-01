@@ -1,6 +1,5 @@
 using RentFlowApp.Domain;
 
-using RentFlowApp;
 using RentFlowApp.Application.Rooms;
 using RentFlowApp.Domain.ValueObjects;
 
@@ -19,7 +18,7 @@ public sealed class InMemoryRoomRepository : IRoomEditor
                 existingRoom.RoomNumber.Value == room.RoomNumber.Value))
         {
             throw new InvalidOperationException(
-                $"หมายเลขห้อง {room.RoomNumber.Value} มีอยู่แล้ว กรุณาระบุหมายเลขอื่น"
+                RoomNumber.DuplicateMessage(room.RoomNumber.Value)
             );
         }
 

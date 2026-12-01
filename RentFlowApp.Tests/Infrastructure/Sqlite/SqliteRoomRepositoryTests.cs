@@ -1,4 +1,5 @@
 using Microsoft.Data.Sqlite;
+using RentFlowApp.Domain.Billing;
 using RentFlowApp.Domain.ValueObjects;
 using RentFlowApp.Infrastructure.Sqlite;
 using RentFlowApp.Domain;
@@ -87,6 +88,85 @@ public sealed class SqliteRoomRepositoryTests : IDisposable
         repository.Update(editableRoom);
 
         Assert.True(new SqliteRoomRepository(_database).GetById(room.Id)!.IsCableTvExempt);
+    }
+
+    [Fact]
+    public void Update_SavesNewRoomNumber()
+    {
+        var repository = new SqliteRoomRepository(_database);
+        var room = new Room(RoomId.New(), new RoomNumber("101"), Money.Create(3000m), isCableTvExempt: false);
+        repository.Add(room);
+
+        var editableRoom = repository.GetById(room.Id)!;
+        editableRoom.ChangeRoomNumber(new RoomNumber("201"));
+        repository.Update(editableRoom);
+
+        var reloadedRepository = new SqliteRoomRepository(_database);
+        Assert.Equal("201", reloadedRepository.GetById(room.Id)!.RoomNumber.Value);
+        Assert.False(reloadedRepository.ExistsByRoomNumber("101"));
+        Assert.True(reloadedRepository.ExistsByRoomNumber("201"));
+    }
+
+    [Fact]
+    public void Update_WithRoomNumberOfAnotherRoom_ThrowsDuplicateMessageAndKeepsRoom()
+    {
+        var repository = new SqliteRoomRepository(_database);
+        repository.Add(new Room(RoomId.New(), new RoomNumber("101")));
+        var room = new Room(RoomId.New(), new RoomNumber("102"));
+        repository.Add(room);
+
+        var editableRoom = repository.GetById(room.Id)!;
+        editableRoom.ChangeRoomNumber(new RoomNumber("101"));
+        var exception = Assert.Throws<InvalidOperationException>(() => repository.Update(editableRoom));
+
+        Assert.Equal(RoomNumber.DuplicateMessage("101"), exception.Message);
+        Assert.Equal("102", new SqliteRoomRepository(_database).GetById(room.Id)!.RoomNumber.Value);
+    }
+
+    [Fact]
+    public void Update_WithNewRoomNumber_KeepsTenantMeterAndBillOnSameRoom()
+    {
+        var october = BillingPeriod.Create("2026-10");
+        var repository = new SqliteRoomRepository(_database);
+        var room = new Room(RoomId.New(), new RoomNumber("101"), Money.Create(3000m), isCableTvExempt: false);
+        repository.Add(room);
+        var tenant = new Tenant(TenantId.New(), "Anna", "Example", roomId: room.Id);
+        new SqliteTenantRepository(_database).Add(tenant);
+        new SqliteMonthlyMeterReadingRepository(_database).Add(MonthlyMeterReading.Create(
+            room.Id,
+            october,
+            MeterReading.Create(100m),
+            MeterReading.Create(125m),
+            MeterReading.Create(1000m),
+            MeterReading.Create(1010m)));
+        var billId = BillId.New();
+        new SqliteBillRepository(_database).Add(Bill.Restore(
+            billId,
+            room.Id,
+            october,
+            new BillingCalculationResult(
+                Rent: Money.Create(3000m),
+                Water: Money.Create(0m),
+                Electricity: Money.Create(0m),
+                MotorcycleParking: Money.Create(0m),
+                CarParking: Money.Create(0m),
+                CableTv: Money.Create(0m),
+                Total: Money.Create(3000m)),
+            "N001",
+            new DateTime(2026, 10, 31, 9, 0, 0),
+            new DateOnly(2026, 11, 5),
+            meters: null,
+            new BillTenantSnapshot(tenant.Id, "Anna Example"),
+            isCableTvExempt: false,
+            payment: null));
+
+        var editableRoom = repository.GetById(room.Id)!;
+        editableRoom.ChangeRoomNumber(new RoomNumber("201"));
+        repository.Update(editableRoom);
+
+        Assert.Equal(room.Id, new SqliteTenantRepository(_database).GetById(tenant.Id)!.RoomId);
+        Assert.NotNull(new SqliteMonthlyMeterReadingRepository(_database).Get(room.Id, october));
+        Assert.Equal(room.Id, new SqliteBillRepository(_database).Get(billId)!.RoomId);
     }
 
     [Fact]

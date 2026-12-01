@@ -1,4 +1,5 @@
 using RentFlowApp.Application.Rooms;
+using RentFlowApp.Domain.ValueObjects;
 using RentFlowApp.Forms;
 using RentFlowApp.Infrastructure.Rooms;
 using static RentFlowApp.Tests.UI.InputTestHelper;
@@ -23,7 +24,7 @@ public class RoomTabTests
 
             DoubleClickRow(Find<DataGridView>(form, "RoomGrid"), 0);
             Find<TextBox>(form, "RoomMonthlyRentTextBox").Text = "3500";
-            Find<Button>(form, "EditRoomRentButton").PerformClick();
+            Find<Button>(form, "EditRoomButton").PerformClick();
 
             // ไม่แตะช่องยกเว้น เพราะห้องใหม่ต้องเก็บค่า Cable TV เว้นแต่ผู้ใช้จะติ๊กเอง
             Find<TextBox>(form, "RoomNumberTextBox").Text = "102";
@@ -56,7 +57,7 @@ public class RoomTabTests
 
         public Button Add => Find<Button>(_form, "AddRoomButton");
 
-        public Button Edit => Find<Button>(_form, "EditRoomRentButton");
+        public Button Edit => Find<Button>(_form, "EditRoomButton");
 
         public Button Cancel => Find<Button>(_form, "CancelRoomEditButton");
 
@@ -112,7 +113,7 @@ public class RoomTabTests
 
             Assert.Equal(3500m, tab.RentOf("101"));
             Assert.Equal(3200m, tab.RentOf("102"));
-            Assert.Equal("แก้ไขค่าเช่า", tab.Edit.Text);
+            Assert.Equal("แก้ไขห้อง", tab.Edit.Text);
         });
     }
 
@@ -154,6 +155,52 @@ public class RoomTabTests
     }
 
     [Fact]
+    public void Editing_SavesNewRoomNumber()
+    {
+        RunInSta(() =>
+        {
+            using var tab = new RoomTab();
+            DoubleClickRow(tab.Grid, 0);
+
+            tab.Number.Text = "201";
+            tab.Edit.PerformClick();
+
+            var roomNumbers = tab.Rooms.GetAll().Select(room => room.RoomNumber.Value).ToList();
+            Assert.Equal(2, roomNumbers.Count);
+            Assert.DoesNotContain("101", roomNumbers);
+            Assert.Equal(3000m, tab.RentOf("201"));
+            Assert.Equal("แก้ไขห้อง 201 สำเร็จแล้ว", tab.Message.Text);
+        });
+    }
+
+    public static TheoryData<string, string> UnusableRoomNumbers => new()
+    {
+        { "101", RoomNumber.DuplicateMessage("101") },
+        { "", "กรุณาระบุหมายเลขห้อง" },
+        { "1 01", "หมายเลขห้องต้องไม่มีช่องว่าง กรุณาระบุใหม่อีกครั้ง" },
+    };
+
+    [Theory]
+    [MemberData(nameof(UnusableRoomNumbers))]
+    public void Editing_WithUnusableRoomNumber_ShowsMessageAndKeepsEditing(string roomNumber, string expectedMessage)
+    {
+        RunInSta(() =>
+        {
+            using var tab = new RoomTab();
+            DoubleClickRow(tab.Grid, 1);
+            tab.Rent.Text = "3500";
+            tab.Number.Text = roomNumber;
+
+            tab.Edit.PerformClick();
+
+            Assert.Equal(expectedMessage, tab.Message.Text);
+            Assert.Equal(3200m, tab.RentOf("102"));
+            Assert.True(tab.Cancel.Enabled);
+            Assert.Equal(roomNumber, tab.Number.Text);
+        });
+    }
+
+    [Fact]
     public void CancelButton_IsAvailableOnlyWhileEditing()
     {
         RunInSta(() =>
@@ -182,7 +229,7 @@ public class RoomTabTests
             tab.Cancel.PerformClick();
 
             Assert.Equal(3000m, tab.RentOf("101"));
-            Assert.Equal("แก้ไขค่าเช่า", tab.Edit.Text);
+            Assert.Equal("แก้ไขห้อง", tab.Edit.Text);
             Assert.True(tab.Add.Enabled);
             Assert.False(tab.Number.ReadOnly);
             Assert.Empty(tab.Number.Text);

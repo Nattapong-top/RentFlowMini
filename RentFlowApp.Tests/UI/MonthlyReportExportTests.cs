@@ -168,6 +168,8 @@ public class MonthlyReportExportTests
             using var tab = new ReportTab(recordExcelExports: true) { SavePath = "รายงาน.xlsx" };
             tab.AddBill(CurrentPeriod, 1000m);
             tab.Find<RadioButton>("ReportYearlyRadioButton").Checked = true;
+            // วันนี้ของแท็บคือวันครบกำหนดของรอบปัจจุบัน ซึ่งในเดือนธันวาคมตกปีถัดไป จึงต้องเลือกปีของบิลเอง
+            tab.Find<ComboBox>("ReportYearComboBox").SelectedItem = CurrentPeriod.Year + 543;
 
             tab.Click("ExportExcelButton");
 

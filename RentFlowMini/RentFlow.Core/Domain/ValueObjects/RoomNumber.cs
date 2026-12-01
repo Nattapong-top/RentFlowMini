@@ -11,6 +11,10 @@ public sealed class RoomNumber
 
     public string Value { get; }
 
+    // ใช้ร่วมกันทั้ง service ตอนเพิ่ม/แก้ห้อง และ repository ตอนฐานข้อมูลเจอหมายเลขซ้ำ เพื่อให้ผู้ใช้เห็นข้อความเดียวกันทุกเส้นทาง
+    public static string DuplicateMessage(string roomNumber) =>
+        $"หมายเลขห้อง {roomNumber} มีอยู่แล้ว กรุณาระบุหมายเลขอื่น";
+
     public RoomNumber(string value)
     {
         if (string.IsNullOrWhiteSpace(value))

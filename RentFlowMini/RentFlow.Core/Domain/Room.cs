@@ -6,7 +6,7 @@ namespace RentFlowApp.Domain
     public class Room : IEquatable<Room>
     {
         public RoomId Id { get; }
-        public RoomNumber RoomNumber { get; }
+        public RoomNumber RoomNumber { get; private set; }
         public Money MonthlyRent { get; private set; }
         public bool IsCableTvExempt { get; private set; }
 
@@ -35,6 +35,12 @@ namespace RentFlowApp.Domain
         {
             ArgumentNullException.ThrowIfNull(monthlyRent);
             MonthlyRent = monthlyRent;
+        }
+
+        public void ChangeRoomNumber(RoomNumber roomNumber)
+        {
+            ArgumentNullException.ThrowIfNull(roomNumber);
+            RoomNumber = roomNumber;
         }
 
         // บิลเก็บยอด Cable TV ที่คิดจริงไว้ในตัวเอง การเปลี่ยนตรงนี้จึงมีผลเฉพาะบิลที่ออกใหม่

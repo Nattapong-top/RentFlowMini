@@ -1,5 +1,4 @@
 ﻿
-using RentFlowApp;
 using RentFlowApp.Domain;
 using RentFlowApp.Domain.ValueObjects;
 
@@ -31,7 +30,7 @@ public class CreateRoomService
         if (_repository.ExistsByRoomNumber(number.Value))
         {
             throw new InvalidOperationException(
-                $"หมายเลขห้อง {number.Value} มีอยู่แล้ว กรุณาระบุหมายเลขอื่น"
+                RoomNumber.DuplicateMessage(number.Value)
             );
         }
 

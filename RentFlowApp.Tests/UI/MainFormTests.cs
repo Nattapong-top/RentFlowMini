@@ -254,7 +254,7 @@ public class MainFormTests
             var rentBox = (TextBox)roomTab.Controls
                 .Find("RoomMonthlyRentTextBox", true).First();
             var editButton = (Button)roomTab.Controls
-                .Find("EditRoomRentButton", true).First();
+                .Find("EditRoomButton", true).First();
 
             grid.Rows[0].Selected = true;
             editButton.PerformClick();
@@ -268,7 +268,7 @@ public class MainFormTests
     }
 
     [Fact]
-    public void MainForm_DoubleClickRoomRow_StartsRentEditingImmediately()
+    public void MainForm_DoubleClickRoomRow_StartsRoomEditingImmediately()
     {
         RunInSta(() =>
         {
@@ -284,7 +284,7 @@ public class MainFormTests
             var rentBox = (TextBox)roomTab.Controls.Find("RoomMonthlyRentTextBox", true).First();
             var exemptCheckBox = (CheckBox)roomTab.Controls.Find("RoomCableTvExemptCheckBox", true).First();
             var addButton = (Button)roomTab.Controls.Find("AddRoomButton", true).First();
-            var editButton = (Button)roomTab.Controls.Find("EditRoomRentButton", true).First();
+            var editButton = (Button)roomTab.Controls.Find("EditRoomButton", true).First();
 
             var onCellDoubleClick = typeof(DataGridView).GetMethod(
                 "OnCellDoubleClick",
@@ -294,11 +294,11 @@ public class MainFormTests
             Assert.Equal(room.RoomNumber.Value, roomNumberBox.Text);
             Assert.Equal("5,000.00", rentBox.Text);
             Assert.True(exemptCheckBox.Checked);
-            Assert.True(roomNumberBox.ReadOnly);
+            Assert.False(roomNumberBox.ReadOnly);
             Assert.True(exemptCheckBox.Enabled);
             Assert.False(addButton.Enabled);
             Assert.True(editButton.Enabled);
-            Assert.Equal("บันทึกค่าเช่า", editButton.Text);
+            Assert.Equal("บันทึกห้อง", editButton.Text);
         });
     }
 
@@ -758,6 +758,78 @@ public class MainFormTests
         });
     }
 
+    [Fact]
+    public void MainForm_AfterRoomNumberChanged_OtherTabsShowNewRoomNumber()
+    {
+        RunInSta(() =>
+        {
+            var roomRepo = new InMemoryRoomRepository();
+            var billRepo = new InMemoryBillRepository();
+            var createRoomService = new CreateRoomService(roomRepo);
+            // บิลเดิมอยู่รอบก่อน เพราะรอบที่มีบิลแล้วจะไม่แสดงห้องนั้นในตัวเลือกห้องของแท็บสร้างบิล
+            var previousPeriod = BillingPeriod.Create($"{DateTime.Now.Year}-09");
+            var period = BillingPeriod.Create($"{DateTime.Now.Year}-10");
+            var room = createRoomService.Create("101", 3000m, false);
+            billRepo.Add(Bill.Create(
+                room.Id,
+                previousPeriod,
+                new BillingCalculationResult(
+                    Money.Create(3000m),
+                    Money.Create(0m),
+                    Money.Create(0m),
+                    Money.Create(0m),
+                    Money.Create(0m),
+                    Money.Create(0m),
+                    Money.Create(3000m)),
+                createdAt: new DateTime(DateTime.Now.Year, 9, 30, 9, 0, 0)));
+
+            using var form = TestMainForm.Create(
+                createRoomService,
+                roomRepo,
+                tenantRepository: TenantsLivingIn(room.Id),
+                billRepository: billRepo);
+            HiddenTestWindows.ShowHidden(form);
+            var billingTab = SelectTab(form, "BillingTabPage");
+            var billingPeriodSelector =
+                (BillingPeriodSelector)billingTab.Controls.Find("BillingPeriodSelector", true).First();
+            var billRoomComboBox = (ComboBox)billingTab.Controls.Find("BillRoomComboBox", true).First();
+            billingPeriodSelector.SetBillingPeriod(period);
+            Assert.Contains(ItemTexts(billRoomComboBox), text => text.Contains("101"));
+
+            var roomTab = SelectTab(form, "RoomTabPage");
+            DoubleClickRow((DataGridView)roomTab.Controls.Find("RoomGrid", true).First(), 0);
+            ((TextBox)roomTab.Controls.Find("RoomNumberTextBox", true).First()).Text = "201";
+            ((Button)roomTab.Controls.Find("EditRoomButton", true).First()).PerformClick();
+
+            var meterTab = SelectTab(form, "MeterReadingTabPage");
+            var meterRooms = ItemTexts((ComboBox)meterTab.Controls.Find("MeterRoomComboBox", true).First());
+            Assert.Contains(meterRooms, text => text.Contains("201"));
+            Assert.DoesNotContain(meterRooms, text => text.Contains("101"));
+
+            // ไม่เลือกรอบซ้ำก่อนตรวจ เพราะการเปลี่ยนรอบโหลดรายการห้องใหม่เอง จะไม่พิสูจน์ว่าการแก้ห้องทำให้แท็บนี้โหลดใหม่
+            SelectTab(form, "BillingTabPage");
+            var billRooms = ItemTexts(billRoomComboBox);
+            Assert.Contains(billRooms, text => text.Contains("201"));
+            Assert.DoesNotContain(billRooms, text => text.Contains("101"));
+            // ส่วนนี้ตรวจว่าบิลเก่าแสดงหมายเลขใหม่ ไม่ได้ตรวจการโหลดใหม่ จึงเปลี่ยนรอบได้
+            billingPeriodSelector.SetBillingPeriod(previousPeriod);
+            var billRow = RowText(((DataGridView)billingTab.Controls.Find("BillGrid", true).First()).Rows[0]);
+            Assert.Contains("201", billRow);
+            Assert.DoesNotContain("101", billRow);
+
+            var tenantTab = SelectTab(form, "TenantTabPage");
+            var tenantRow = RowText(((DataGridView)tenantTab.Controls.Find("TenantGrid", true).First()).Rows[0]);
+            Assert.Contains("201", tenantRow);
+            Assert.DoesNotContain("101", tenantRow);
+        });
+    }
+
+    private static List<string> ItemTexts(ComboBox comboBox) =>
+        comboBox.Items.Cast<object>().Select(item => comboBox.GetItemText(item) ?? string.Empty).ToList();
+
+    private static string RowText(DataGridViewRow row) =>
+        string.Join(" | ", row.Cells.Cast<DataGridViewCell>().Select(cell => cell.FormattedValue?.ToString()));
+
     private static InMemoryTenantRepository TenantsLivingIn(params RoomId[] roomIds)
     {
         var tenants = new InMemoryTenantRepository();
@@ -896,7 +968,7 @@ public class MainFormTests
             tabControl.SelectedTab = roomTab;
             DoubleClickFirstRow((DataGridView)roomTab.Controls.Find("RoomGrid", true).First());
             ((CheckBox)roomTab.Controls.Find("RoomCableTvExemptCheckBox", true).First()).Checked = true;
-            ((Button)roomTab.Controls.Find("EditRoomRentButton", true).First()).PerformClick();
+            ((Button)roomTab.Controls.Find("EditRoomButton", true).First()).PerformClick();
 
             tabControl.SelectedTab = billingTab;
             periodSelector.SetBillingPeriod(november);
