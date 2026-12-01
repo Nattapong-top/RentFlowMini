@@ -8,15 +8,17 @@ namespace RentFlowApp.Forms;
 
 public sealed class RoomTabControl : BaseTabControl
 {
+    private const string EditRoomButtonText = "แก้ไขห้อง";
+
     private readonly CreateRoomService _createRoomService;
     private readonly RoomListService _roomListService;
-    private readonly UpdateRoomRentService _updateRoomRentService;
+    private readonly UpdateRoomService _updateRoomService;
 
     private readonly TextBox _roomNumberTextBox = new();
     private readonly TextBox _roomMonthlyRentTextBox = new();
     private readonly CheckBox _roomCableTvExemptCheckBox = new();
     private readonly Button _addRoomButton = new();
-    private readonly Button _editRoomRentButton = new();
+    private readonly Button _editRoomButton = new();
     private readonly Button _cancelEditButton = new();
     private readonly DataGridView _roomGrid = new();
     private readonly Label _roomMessageLabel = new();
@@ -46,7 +48,7 @@ public sealed class RoomTabControl : BaseTabControl
 
         _createRoomService = createRoomService;
         _roomListService = new RoomListService(roomRepository, tenantRepository);
-        _updateRoomRentService = new UpdateRoomRentService(roomRepository);
+        _updateRoomService = new UpdateRoomService(roomRepository);
 
         Name = "RoomTabControl";
 
@@ -65,7 +67,7 @@ public sealed class RoomTabControl : BaseTabControl
     // ระหว่างแก้ต้องบันทึกได้เสมอ เพราะห้องที่แก้อยู่ไม่ได้ผูกกับแถวที่เลือกในตาราง
     private void UpdateEditButtonAvailability()
     {
-        _editRoomRentButton.Enabled = _editingRoomId is not null || _roomGrid.SelectedRows.Count > 0;
+        _editRoomButton.Enabled = _editingRoomId is not null || _roomGrid.SelectedRows.Count > 0;
     }
 
     private void BuildLayout()
@@ -127,7 +129,7 @@ public sealed class RoomTabControl : BaseTabControl
             {
                 if (_editingRoomId is not null)
                 {
-                    _editRoomRentButton.PerformClick();
+                    _editRoomButton.PerformClick();
                 }
             },
             _roomMonthlyRentTextBox);
@@ -142,11 +144,11 @@ public sealed class RoomTabControl : BaseTabControl
         _addRoomButton.AutoSize = true;
         _addRoomButton.Click += AddRoomButton_Click;
 
-        _editRoomRentButton.Name = "EditRoomRentButton";
-        _editRoomRentButton.Text = "แก้ไขค่าเช่า";
-        _editRoomRentButton.AutoSize = true;
-        _editRoomRentButton.Enabled = false;
-        _editRoomRentButton.Click += EditRoomRentButton_Click;
+        _editRoomButton.Name = "EditRoomButton";
+        _editRoomButton.Text = EditRoomButtonText;
+        _editRoomButton.AutoSize = true;
+        _editRoomButton.Enabled = false;
+        _editRoomButton.Click += EditRoomButton_Click;
 
         _cancelEditButton.Name = "CancelRoomEditButton";
         _cancelEditButton.Text = "ยกเลิก";
@@ -154,7 +156,7 @@ public sealed class RoomTabControl : BaseTabControl
         _cancelEditButton.Enabled = false;
         _cancelEditButton.Click += (s, e) =>
         {
-            ResetRoomRentEditing();
+            ResetRoomEditing();
             _roomMessageLabel.Text = string.Empty;
         };
 
@@ -166,7 +168,7 @@ public sealed class RoomTabControl : BaseTabControl
             Padding = new Padding(0, 2, 0, 0)
         };
         buttonPanel.Controls.Add(_cancelEditButton);
-        buttonPanel.Controls.Add(_editRoomRentButton);
+        buttonPanel.Controls.Add(_editRoomButton);
         buttonPanel.Controls.Add(_addRoomButton);
 
         _roomMessageLabel.Name = "RoomMessageLabel";
@@ -321,10 +323,10 @@ public sealed class RoomTabControl : BaseTabControl
             return;
         }
 
-        BeginRoomRentEditing(selectedRoom);
+        BeginRoomEditing(selectedRoom);
     }
 
-    private void EditRoomRentButton_Click(object? sender, EventArgs e)
+    private void EditRoomButton_Click(object? sender, EventArgs e)
     {
         if (_editingRoomId is null)
         {
@@ -334,7 +336,7 @@ public sealed class RoomTabControl : BaseTabControl
                 return;
             }
 
-            BeginRoomRentEditing(selectedRoom);
+            BeginRoomEditing(selectedRoom);
             return;
         }
 
@@ -346,10 +348,14 @@ public sealed class RoomTabControl : BaseTabControl
 
         try
         {
-            var room = _updateRoomRentService.Update(_editingRoomId, monthlyRent, _roomCableTvExemptCheckBox.Checked);
+            var room = _updateRoomService.Update(
+                _editingRoomId,
+                _roomNumberTextBox.Text,
+                monthlyRent,
+                _roomCableTvExemptCheckBox.Checked);
             RefreshRoomList();
-            ResetRoomRentEditing();
-            ShowRoomSuccess($"แก้ไขค่าเช่าห้อง {room.RoomNumber.Value} สำเร็จแล้ว");
+            ResetRoomEditing();
+            ShowRoomSuccess($"แก้ไขห้อง {room.RoomNumber.Value} สำเร็จแล้ว");
             RoomsChanged?.Invoke(this, EventArgs.Empty);
         }
         catch (ArgumentException ex)
@@ -370,14 +376,13 @@ public sealed class RoomTabControl : BaseTabControl
         _roomNumberTextBox.Focus();
     }
 
-    private void ResetRoomRentEditing()
+    private void ResetRoomEditing()
     {
         _editingRoomId = null;
-        _editRoomRentButton.Text = "แก้ไขค่าเช่า";
+        _editRoomButton.Text = EditRoomButtonText;
         UpdateEditButtonAvailability();
         _cancelEditButton.Enabled = false;
         _addRoomButton.Enabled = true;
-        _roomNumberTextBox.ReadOnly = false;
         _roomCableTvExemptCheckBox.Enabled = true;
         // ถ้าค้างติ๊กจากห้องที่เพิ่งแก้ ห้องใหม่ถัดไปจะไม่ถูกเก็บค่า Cable TV โดยไม่ตั้งใจ
         _roomCableTvExemptCheckBox.Checked = false;
@@ -385,16 +390,15 @@ public sealed class RoomTabControl : BaseTabControl
         _roomMonthlyRentTextBox.Clear();
     }
 
-    private void BeginRoomRentEditing(RoomGridItem selectedRoom)
+    private void BeginRoomEditing(RoomGridItem selectedRoom)
     {
         _editingRoomId = selectedRoom.Room.RoomId;
         _roomNumberTextBox.Text = selectedRoom.Room.RoomNumber;
         // ช่องกรอกอ่านด้วย InvariantCulture จึงต้องเติมค่าด้วยรูปแบบเดียวกันเพื่อให้บันทึกกลับได้ค่าเดิม
         _roomMonthlyRentTextBox.Text = selectedRoom.Room.MonthlyRent.ToString("N2", CultureInfo.InvariantCulture);
         _roomCableTvExemptCheckBox.Checked = selectedRoom.Room.IsCableTvExempt;
-        _roomNumberTextBox.ReadOnly = true;
-        _editRoomRentButton.Text = "บันทึกค่าเช่า";
-        _editRoomRentButton.Enabled = true;
+        _editRoomButton.Text = "บันทึกห้อง";
+        _editRoomButton.Enabled = true;
         _cancelEditButton.Enabled = true;
         _addRoomButton.Enabled = false;
         _roomMonthlyRentTextBox.Focus();

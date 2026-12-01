@@ -117,6 +117,31 @@ public class RoomTests
     }
 
     [Fact]
+    public void ChangeRoomNumber_WithNewNumber_UpdatesRoomNumberOnly()
+    {
+        RoomId roomId = RoomId.New();
+        var room = new Room(roomId, new RoomNumber("101"), Money.Create(5000), true);
+
+        room.ChangeRoomNumber(new RoomNumber("201"));
+
+        Assert.Equal("201", room.RoomNumber.Value);
+        Assert.Same(roomId, room.Id);
+        Assert.Equal(5000, room.MonthlyRent.Amount);
+        Assert.True(room.IsCableTvExempt);
+    }
+
+    [Fact]
+    public void ChangeRoomNumber_WithNull_ThrowsArgumentNullExceptionAndKeepsRoomNumber()
+    {
+        var room = new Room(RoomId.New(), new RoomNumber("101"), Money.Create(5000), false);
+
+        Assert.Throws<ArgumentNullException>(
+            () => room.ChangeRoomNumber(null!));
+
+        Assert.Equal("101", room.RoomNumber.Value);
+    }
+
+    [Fact]
     public void LegacyConstructor_UsesZeroRentAndDoesNotExemptCableTv()
     {
         // Act

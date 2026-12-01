@@ -120,19 +120,19 @@ public class InputBehaviorTests
             InputTestHelper.SelectTab(form, "RoomTabPage");
             var grid = FindGrids(form).First(item => item.Name == "RoomGrid");
             var rent = (TextBox)form.Controls.Find("RoomMonthlyRentTextBox", true)[0];
-            var editButton = (Button)form.Controls.Find("EditRoomRentButton", true)[0];
+            var editButton = (Button)form.Controls.Find("EditRoomButton", true)[0];
 
             rent.Text = "4000";
             InputTestHelper.PressEnter(rent);
             Assert.Equal("4000", rent.Text);
 
             DoubleClickFirstRow(grid);
-            Assert.Equal("บันทึกค่าเช่า", editButton.Text);
+            Assert.Equal("บันทึกห้อง", editButton.Text);
             rent.Text = "4500";
 
             InputTestHelper.PressEnter(rent);
 
-            Assert.Equal("แก้ไขค่าเช่า", editButton.Text);
+            Assert.Equal("แก้ไขห้อง", editButton.Text);
             Assert.Equal(4500m, rooms.GetAll().Single().MonthlyRent.Amount);
         });
     }
